@@ -97,6 +97,9 @@ function mapProduct(product, imagePaths) {
   const collectionName = typeof product.collection === 'string' && product.collection.trim()
     ? product.collection
     : fallbackCollection;
+  const defaultCollectionId = typeof product.collection_id === 'string' && product.collection_id.startsWith('default-')
+    ? product.collection_id
+    : undefined;
 
   return {
     id: product.id,
@@ -104,7 +107,7 @@ function mapProduct(product, imagePaths) {
     name: product.name.trim(),
     gender: ['men', 'women', 'boys', 'girls'].includes(audience) ? audience : 'unisex',
     targetAudience: audience,
-    collection: slugify(collectionName),
+    collection: defaultCollectionId ? slugify(defaultCollectionId) : slugify(collectionName),
     createdAt: product.created_at || undefined,
     category: product.category.trim(),
     price: sale ? product.previous_price : product.price,
