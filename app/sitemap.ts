@@ -2,6 +2,8 @@ import type { MetadataRoute } from 'next';
 import { getCatalogProducts } from '@/lib/catalog-server';
 import { siteUrl } from '@/lib/config';
 
+export const dynamic = 'force-dynamic';
+
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const baseUrl = siteUrl;
   const products = await getCatalogProducts();

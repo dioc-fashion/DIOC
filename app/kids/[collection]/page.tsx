@@ -36,13 +36,7 @@ const collections = {
 
 type Props = { params: Promise<{ collection: string }> };
 
-export function generateStaticParams() {
-  return [
-    { collection: 'boys' },
-    { collection: 'girls' },
-    { collection: 'unisex-kids' },
-  ];
-}
+export const dynamic = 'force-dynamic';
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { collection } = await params;

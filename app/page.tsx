@@ -4,7 +4,6 @@ import { ArrowUpRight } from 'lucide-react';
 import { ProductCard } from '@/components/ProductCard';
 import { compareNewestFirst } from '@/lib/catalog';
 import { getCatalogProducts } from '@/lib/catalog-server';
-import { siteConfig } from '@/lib/config';
 import { ImageReveal } from '@/components/animation/ImageReveal';
 import { Reveal } from '@/components/animation/Reveal';
 import { SmoothSection } from '@/components/animation/SmoothSection';
@@ -14,6 +13,8 @@ export const dynamic = 'force-dynamic';
 
 export default async function Home() {
   const products = await getCatalogProducts();
+  const featuredProducts = products.filter((product) => product.featured).sort(compareNewestFirst);
+  const displayedFeatured = (featuredProducts.length ? featuredProducts : [...products].sort(compareNewestFirst)).slice(0, 4);
   return (
     <main>
       <section className="hero">
@@ -51,11 +52,11 @@ export default async function Home() {
 
       <section className="section">
         <Reveal className="section-head">
-          <div><p className="eyebrow">Selected pieces</p><h2>New signatures</h2></div>
+          <div><p className="eyebrow">Selected pieces</p><h2>Featured pieces</h2></div>
           <Link href="/new-arrivals" className="underlink">Shop all <span>→</span></Link>
         </Reveal>
         <StaggerContainer className="product-grid featured-products">
-          {products.filter((product) => product.new).sort(compareNewestFirst).slice(0, 4).map((product) => (
+          {displayedFeatured.map((product) => (
             <ProductCard product={product} key={product.id} />
           ))}
         </StaggerContainer>
@@ -84,7 +85,6 @@ export default async function Home() {
         <p>Notes on style, culture and the quiet confidence of getting dressed.</p>
         <Link href="/journal" className="button dark-button">Read the journal <ArrowUpRight size={16} /></Link>
       </SmoothSection>
-      <a className="whatsapp" href={siteConfig.whatsappLink('Hello DIOC, I would like some assistance.')} target="_blank" rel="noreferrer" aria-label="Contact DIOC via WhatsApp">WA</a>
     </main>
   );
 }

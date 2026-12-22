@@ -10,9 +10,10 @@ export function middleware(request: NextRequest) {
     return NextResponse.redirect(new URL('/local-admin', request.url));
   }
   const response = NextResponse.next();
-  if (pathname === '/api/catalog') {
-    response.headers.set('Cache-Control', 'no-store, no-cache, must-revalidate');
-  }
+  response.headers.set(
+    'Cache-Control',
+    pathname === '/api/catalog' ? 'no-store, no-cache, must-revalidate' : 'public, max-age=0, must-revalidate',
+  );
   return response;
 }
 

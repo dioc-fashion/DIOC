@@ -9,12 +9,16 @@ import { useCart } from '@/components/StoreProvider';
 import { siteConfig } from '@/lib/config';
 
 export function ProductDetail({ product }: { product: Product }) {
-  const [size, setSize] = useState(product.sizes[0]);
-  const [color, setColor] = useState(product.colors[0]);
+  const sizes = product.sizes.length ? product.sizes : ['One size'];
+  const colors = product.colors.length ? product.colors : ['Default'];
+  const [size, setSize] = useState(sizes[0]);
+  const [color, setColor] = useState(colors[0]);
   const [qty, setQty] = useState(1);
   const [zoomed, setZoomed] = useState(false);
+  const [failedImages, setFailedImages] = useState<Record<string, boolean>>({});
   const { add, wishlist, toggleWishlist } = useCart();
   const saved = wishlist.includes(product.id);
+  const visibleImages = product.images.filter((src) => Boolean(src) && !failedImages[src]);
   const ask = () => window.open(
     siteConfig.whatsappLink(`Hello DIOC,\n\nI have an enquiry about: ${product.name}\nSize: ${size}\nColour: ${color}\n\nPlease let me know about availability.`),
     '_blank',
@@ -24,7 +28,7 @@ export function ProductDetail({ product }: { product: Product }) {
   return (
     <section className="product-detail">
       <div className="gallery" aria-label={`${product.name} product images`}>
-        {product.images.map((src, index) => (
+        {visibleImages.length ? visibleImages.map((src, index) => (
           <button
             className={`gallery-slide${zoomed ? ' is-zoomed' : ''}`}
             type="button"
@@ -40,9 +44,26 @@ export function ProductDetail({ product }: { product: Product }) {
               priority={index === 0}
               sizes="(max-width: 800px) 100vw, 58vw"
               style={{ objectPosition: product.imagePositions?.[index] ?? '50% 50%' }}
+              onError={() => setFailedImages((current) => ({ ...current, [src]: true }))}
             />
           </button>
-        ))}
+        )) : (
+          <div
+            className="gallery-slide"
+            style={{
+              display: 'grid',
+              placeItems: 'center',
+              cursor: 'default',
+              color: 'var(--muted)',
+              fontFamily: 'var(--mono)',
+              fontSize: 11,
+              letterSpacing: '0.1em',
+              textTransform: 'uppercase',
+            }}
+          >
+            Image unavailable
+          </div>
+        )}
       </div>
       <div className="details">
         <p className="eyebrow">{product.category}</p>
@@ -56,7 +77,7 @@ export function ProductDetail({ product }: { product: Product }) {
         <fieldset>
           <legend>Select colour</legend>
           <div className="choice-row">
-            {product.colors.map((option) => (
+            {colors.map((option) => (
               <button type="button" className={color === option ? 'selected' : ''} onClick={() => setColor(option)} key={option}>{option}</button>
             ))}
           </div>
@@ -64,7 +85,7 @@ export function ProductDetail({ product }: { product: Product }) {
         <fieldset>
           <legend>Select size</legend>
           <div className="choice-row">
-            {product.sizes.map((option) => (
+            {sizes.map((option) => (
               <button type="button" className={size === option ? 'selected' : ''} onClick={() => setSize(option)} key={option}>{option}</button>
             ))}
           </div>

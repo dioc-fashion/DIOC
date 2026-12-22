@@ -5,6 +5,12 @@ import { SiteChrome } from '@/components/SiteChrome';
 import { StoreProvider } from '@/components/StoreProvider';
 import { siteUrl } from '@/lib/config';
 
+export const viewport = {
+  width: 'device-width',
+  initialScale: 1,
+  viewportFit: 'cover',
+};
+
 export const metadata: Metadata = {
   title: { default: 'DIOC | Timeless Style. Modern Elegance.', template: '%s | DIOC' },
   description: 'DIOC is a premium contemporary fashion house in Kenya.',

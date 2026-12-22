@@ -99,7 +99,25 @@ export function CartDrawer() {
             ? <p className="muted">Your bag is waiting for its first piece.</p>
             : items.map((item, index) => (
               <div className="cart-line" key={`${item.product.id}-${item.size}-${item.color}`}>
-                <Image src={item.product.images[0]} alt={item.product.name} width={75} height={95} sizes="75px" />
+                {item.product.images[0] ? (
+                  <Image src={item.product.images[0]} alt={item.product.name} width={75} height={95} sizes="75px" />
+                ) : (
+                  <div
+                    aria-hidden="true"
+                    style={{
+                      width: 75,
+                      height: 95,
+                      background: '#e9e3da',
+                      display: 'grid',
+                      placeItems: 'center',
+                      fontFamily: 'var(--mono)',
+                      fontSize: 9,
+                      color: 'var(--muted)',
+                    }}
+                  >
+                    DIOC
+                  </div>
+                )}
                 <div>
                   <strong>{item.product.name}</strong>
                   <small>{item.color} · {item.size}</small>

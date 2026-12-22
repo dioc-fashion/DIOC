@@ -11,7 +11,7 @@
   "services": [
     {
       "binding": "WORKER_SELF_REFERENCE",
-   "service": "dioc-storefront"
+      "service": "dioc-storefront"
     }
   ],
   "images": {

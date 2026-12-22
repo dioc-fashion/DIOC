@@ -21,20 +21,28 @@ function Content({ title, eyebrow, intro, initialGender = 'all', initialAudience
   const [category, setCategory] = useState('all');
   const [sort, setSort] = useState('newest');
   const audienceProducts = useMemo(() => products.filter((product) => {
-    if (initialAudience) return (product.targetAudience ?? product.gender) === initialAudience;
+    if (initialAudience) {
+      const audience = product.targetAudience ?? product.gender;
+      if (initialAudience === 'unisex_kids') {
+        return audience === 'unisex_kids' || (audience as string) === 'kids';
+      }
+      return audience === initialAudience;
+    }
     return initialGender === 'all' || product.gender === initialGender || product.gender === 'unisex';
   }), [products, initialAudience, initialGender]);
+  const normalizedQuery = query.trim().toLowerCase();
+  const normalizedCategory = category.trim().toLowerCase();
   const result = useMemo(() => audienceProducts
     .filter((product) => (!newOnly || product.new)
-      && (category === 'all' || product.category === category)
-      && `${product.name} ${product.category} ${product.type ?? ''}`.toLowerCase().includes(query.toLowerCase()))
+      && (category === 'all' || product.category.trim().toLowerCase() === normalizedCategory)
+      && (!normalizedQuery || `${product.name} ${product.category} ${product.type ?? ''} ${product.description}`.toLowerCase().includes(normalizedQuery)))
     .sort((a, b) => {
       if (sort === 'price-low') return a.price - b.price || compareNewestFirst(a, b);
       if (sort === 'price-high') return b.price - a.price || compareNewestFirst(a, b);
       if (sort === 'featured') return Number(Boolean(b.featured)) - Number(Boolean(a.featured)) || compareNewestFirst(a, b);
       return compareNewestFirst(a, b);
-    }), [audienceProducts, category, newOnly, query, sort]);
-  const categories = [...new Set([...categoryOptions, ...audienceProducts.map((product) => product.category)])].sort();
+    }), [audienceProducts, category, normalizedCategory, newOnly, normalizedQuery, sort]);
+  const categories = [...new Set([...categoryOptions, ...audienceProducts.map((product) => product.category.trim()).filter(Boolean)])].sort();
 
   return (
     <main className="catalogue">

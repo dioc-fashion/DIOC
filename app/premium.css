@@ -371,6 +371,10 @@ button {
   display: block;
 }
 
+.mobile-menu {
+  padding: 0;
+}
+
 .mobile-menu-scrim,
 .search-scrim {
   position: absolute;
@@ -385,10 +389,14 @@ button {
 .mobile-menu-panel {
   position: relative;
   display: flex;
-  width: min(440px, 88vw);
-  height: 100%;
+  width: min(440px, 100vw);
+  height: 100vh;
+  height: 100dvh;
   flex-direction: column;
-  padding: 24px clamp(22px, 7vw, 36px);
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: max(16px, env(safe-area-inset-top, 0px)) clamp(18px, 6vw, 36px) max(16px, env(safe-area-inset-bottom, 0px));
   background: var(--ivory);
   box-shadow: 16px 0 42px rgba(23, 23, 21, .12);
 }
@@ -404,6 +412,10 @@ button {
   font-size: 27px;
 }
 
+.mobile-menu-head > .mobile-close {
+  align-self: center;
+}
+
 .mobile-close,
 .search-panel-head button {
   display: grid;
@@ -416,16 +428,16 @@ button {
   display: flex;
   flex-direction: column;
   gap: 0;
-  margin: clamp(36px, 9vh, 78px) 0 auto;
+  margin: clamp(24px, 6vh, 60px) 0 auto;
 }
 
 .mobile-menu-panel nav a {
   display: flex;
-  min-height: 59px;
+  min-height: clamp(48px, 8vh, 59px);
   align-items: center;
   justify-content: space-between;
   border-bottom: 1px solid var(--line);
-  font: 500 clamp(24px, 7vw, 36px) var(--serif);
+  font: 500 clamp(20px, 5.6vw, 32px) var(--serif);
   text-decoration: none;
 }
 
@@ -435,15 +447,29 @@ button {
 }
 
 .mobile-menu-foot {
-  display: flex;
-  justify-content: space-between;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
   padding: 20px 0 8px;
   font: 10px var(--mono);
   text-transform: uppercase;
 }
 
 .mobile-menu-foot a {
+  display: flex;
+  min-width: 0;
+  min-height: 44px;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: 1px solid var(--line);
+  padding: 8px;
+  font: inherit;
   text-decoration: none;
+}
+
+.mobile-menu-foot a span {
+  overflow-wrap: anywhere;
 }
 
 .search-panel {
@@ -530,10 +556,201 @@ button {
 }
 
 .whatsapp {
-  display: grid;
-  place-items: center;
+  position: fixed;
+  z-index: 8;
+  right: clamp(14px, 2vw, 24px);
+  bottom: calc(18px + env(safe-area-inset-bottom, 0px));
+  display: inline-flex;
+  width: auto;
+  height: 50px;
+  min-height: 50px;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 0 18px;
+  border-radius: 999px;
+  color: #fff;
+  background: #145a43;
+  box-shadow: 0 5px 18px rgba(15, 52, 39, .2);
   font: 10px var(--mono);
-  letter-spacing: .02em;
+  letter-spacing: .06em;
+  text-decoration: none;
+  text-transform: uppercase;
+  transition: background-color .2s ease, box-shadow .2s ease, transform .2s ease;
+}
+
+.whatsapp svg {
+  width: 23px;
+  height: 23px;
+  flex: 0 0 23px;
+}
+
+.whatsapp:hover {
+  transform: translateY(-2px);
+  background: #0f4936;
+  box-shadow: 0 8px 22px rgba(15, 52, 39, .26);
+}
+
+.whatsapp:focus-visible {
+  outline-color: var(--gold);
+  outline-offset: 3px;
+}
+
+.kids-hub-hero,
+.kids-collection-banner {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: flex;
+  min-height: clamp(480px, 56vw, 700px);
+  height: min(760px, calc(100svh - 116px));
+  align-items: flex-end;
+  padding: clamp(36px, 7vw, 100px);
+  color: #fff;
+  background: #5b5148;
+}
+
+.kids-hub-hero > img,
+.kids-collection-banner > img {
+  z-index: -2;
+  object-fit: cover;
+  object-position: center 38%;
+  pointer-events: none;
+}
+
+.kids-hub-hero::after,
+.kids-collection-banner::after {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  content: '';
+  background: linear-gradient(90deg, rgba(20, 19, 17, .58), rgba(20, 19, 17, .06) 80%),
+    linear-gradient(0deg, rgba(20, 19, 17, .28), transparent 55%);
+  pointer-events: none;
+}
+
+.kids-hub-hero > div,
+.kids-collection-banner > div {
+  max-width: 620px;
+}
+
+.kids-hub-hero h1,
+.kids-collection-banner h1 {
+  margin: 0;
+  font: 500 clamp(48px, 6vw, 76px)/.98 var(--serif);
+  letter-spacing: -.055em;
+}
+
+.kids-hub-hero h1 em,
+.kids-collection-banner h1 em {
+  font-weight: 400;
+}
+
+.kids-hub-hero > div > p:not(.eyebrow),
+.kids-collection-banner > div > p:not(.eyebrow) {
+  max-width: 390px;
+  margin: 20px 0 0;
+  color: rgba(255, 255, 255, .88);
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+.kids-hub-hero .button {
+  margin-top: 25px;
+}
+
+.kids-hero-caption {
+  position: absolute;
+  right: 4vw;
+  bottom: 30px;
+  writing-mode: vertical-rl;
+  font: 9px var(--mono);
+  letter-spacing: .12em;
+  text-transform: uppercase;
+}
+
+.kids-edits {
+  padding: clamp(70px, 9vw, 130px) 4vw;
+}
+
+.kids-section-heading {
+  margin-bottom: 36px;
+}
+
+.kids-section-heading h2 {
+  margin: 0;
+  font: 500 clamp(38px, 5vw, 60px)/1 var(--serif);
+  letter-spacing: -.04em;
+}
+
+.kids-edit-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.kids-edit-card {
+  position: relative;
+  display: block;
+  height: clamp(350px, 40vw, 520px);
+  overflow: hidden;
+  color: #fff;
+  background: #d7d0c5;
+}
+
+.kids-edit-card > img {
+  object-fit: cover;
+  transition: transform .5s ease;
+  pointer-events: none;
+}
+
+.kids-edit-card:hover > img {
+  transform: scale(1.035);
+}
+
+.kids-edit-card::after {
+  position: absolute;
+  inset: 45% 0 0;
+  content: '';
+  background: linear-gradient(transparent, rgba(0, 0, 0, .58));
+  pointer-events: none;
+}
+
+.kids-edit-copy {
+  position: absolute;
+  z-index: 1;
+  right: 22px;
+  bottom: 22px;
+  left: 22px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.kids-edit-copy strong,
+.kids-edit-copy small {
+  display: block;
+}
+
+.kids-edit-copy strong {
+  font: 500 31px var(--serif);
+}
+
+.kids-edit-copy small {
+  margin-top: 6px;
+  color: rgba(255, 255, 255, .86);
+  font-size: 11px;
+}
+
+.kids-collection-banner {
+  min-height: 430px;
+  height: min(520px, 58vw);
+  padding: clamp(28px, 6vw, 80px);
+}
+
+.kids-collection-banner h1 {
+  font-size: clamp(48px, 6vw, 76px);
 }
 
 @media (max-width: 1050px) and (min-width: 801px) {
@@ -556,6 +773,26 @@ button {
 
   .header-icon {
     width: 32px;
+  }
+}
+
+@media (max-width: 800px) {
+  .whatsapp {
+    right: 14px;
+    bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+    width: 50px;
+    min-height: 50px;
+    padding: 0;
+    border-radius: 50%;
+  }
+
+  .whatsapp span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
 }
 
@@ -797,12 +1034,12 @@ button {
   @media (max-width: 800px) {
     .kids-hub-hero {
       height: min(620px, calc(100svh - 102px));
-      min-height: 500px;
+      min-height: 0;
       padding: 28px 22px;
     }
 
     .kids-hub-hero h1 {
-      font-size: clamp(48px, 12vw, 66px);
+      font-size: clamp(38px, 10vw, 60px);
     }
 
     .kids-hero-caption {
@@ -823,7 +1060,7 @@ button {
     }
 
     .kids-edit-card {
-      height: 390px;
+      height: clamp(260px, 72vw, 390px);
     }
 
     .kids-collection-banner {
@@ -934,5 +1171,73 @@ button {
   .product-photo img,
   .gallery-slide img {
     transition-duration: .01ms;
+  }
+}
+
+@media (orientation: landscape) and (max-height: 500px) {
+  .kids-hub-hero {
+    height: min(470px, calc(100svh - 102px));
+    min-height: 270px;
+    padding: 24px clamp(22px, 5vw, 48px);
+  }
+
+  .kids-hub-hero h1 {
+    font-size: clamp(34px, 8vh, 56px);
+  }
+
+  .kids-hub-hero > div > p:not(.eyebrow) {
+    margin-top: 12px;
+    font-size: 12px;
+  }
+
+  .kids-hub-hero .button {
+    margin-top: 14px;
+    padding-block: 12px;
+  }
+
+  .kids-edits {
+    padding: 42px 4vw;
+  }
+
+  .kids-section-heading {
+    margin-bottom: 20px;
+  }
+
+  .kids-section-heading h2 {
+    font-size: clamp(32px, 6vh, 46px);
+  }
+
+  .kids-edit-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .kids-edit-card {
+    height: clamp(180px, 52vh, 280px);
+  }
+
+  .kids-edit-copy {
+    right: 12px;
+    bottom: 12px;
+    left: 12px;
+    gap: 6px;
+  }
+
+  .kids-edit-copy strong {
+    font-size: clamp(18px, 3vw, 25px);
+  }
+
+  .kids-edit-copy small {
+    font-size: 10px;
+  }
+
+  .kids-collection-banner {
+    height: min(470px, calc(100svh - 102px));
+    min-height: 270px;
+    padding: 24px clamp(22px, 5vw, 48px);
+  }
+
+  .kids-collection-banner h1 {
+    font-size: clamp(34px, 7vh, 52px);
   }
 }

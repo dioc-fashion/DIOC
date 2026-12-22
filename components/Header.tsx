@@ -170,8 +170,14 @@ export function Header() {
                 ))}
               </nav>
               <div className="mobile-menu-foot">
-                <Link href="/account" onClick={() => setMenuOpen(false)}>My account</Link>
-                <a href={`tel:${siteConfig.phone}`}>Call to order</a>
+                <Link href="/account" onClick={() => setMenuOpen(false)}>
+                  <UserRound size={17} aria-hidden="true" />
+                  <span>My account</span>
+                </Link>
+                <Link href="/cart" onClick={() => setMenuOpen(false)}>
+                  <ShoppingBag size={17} aria-hidden="true" />
+                  <span>Cart</span>
+                </Link>
               </div>
             </motion.div>
           </motion.div>
