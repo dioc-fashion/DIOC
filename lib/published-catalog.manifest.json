@@ -1,9 +1,10 @@
 {
-  "version": "37b8e88965e8893d3749ae6e915644378032a3ac6c9d5aab0235d9951f752932",
-  "publishedAt": "2026-12-22T07:14:01.131182+00:00",
-  "generatedAt": "2026-12-22T07:14:01.131182+00:00",
-  "productCount": 1,
+  "version": "d1c70908d23a14dd2bd953f7f328cf601eed85d19b6a5c7a024cc847036b984a",
+  "publishedAt": "2026-12-22T07:28:49.898613500+00:00",
+  "generatedAt": "2026-12-22T07:28:49.898613500+00:00",
+  "productCount": 2,
   "productIds": [
-    "4015fe59-aefb-409a-8961-75ee50e21299"
+    "4015fe59-aefb-409a-8961-75ee50e21299",
+    "bc422fd3-abf3-4cc3-80f7-9a08180830d9"
   ]
 }
