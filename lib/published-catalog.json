@@ -1,5 +1,34 @@
 [
   {
+    "id": "1446620e-0ff0-40f4-bd95-55bf9c7506ec",
+    "slug": "wo-631d7d62",
+    "name": "wo",
+    "gender": "boys",
+    "targetAudience": "boys",
+    "collection": "default-boys",
+    "createdAt": "2026-12-22T07:49:22.569928600+00:00",
+    "category": "shirt",
+    "price": 88,
+    "description": "",
+    "images": [
+      "/catalog-images/631d7d62e28a386d701d-1-378e6a51fee9.webp"
+    ],
+    "imagePositions": [
+      "50% 50%"
+    ],
+    "sizes": [
+      "XL"
+    ],
+    "colors": [
+      "noir"
+    ],
+    "featured": false,
+    "new": true,
+    "sale": false,
+    "available": true,
+    "stock": 8
+  },
+  {
     "id": "bc422fd3-abf3-4cc3-80f7-9a08180830d9",
     "slug": "we-4cdc7a95",
     "name": "we",
