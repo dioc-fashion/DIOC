@@ -10,15 +10,6 @@ function applySecurityHeaders(response: NextResponse) {
 
 export function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
-  if (pathname === '/api/admin' || pathname.startsWith('/api/admin/')) {
-    return applySecurityHeaders(NextResponse.json(
-      { error: 'The cloud admin API has been retired. Use DIOC Local Administration.' },
-      { status: 410 },
-    ));
-  }
-  if (pathname === '/admin' || pathname.startsWith('/admin/')) {
-    return applySecurityHeaders(NextResponse.redirect(new URL('/local-admin', request.url)));
-  }
   const response = NextResponse.next();
   applySecurityHeaders(response);
   response.headers.set(

@@ -1,6 +1,6 @@
 # DIOC
 
-DIOC is a Next.js storefront for the DIOC fashion brand. The repository also contains the separate Windows desktop administration app under `desktop-admin`, which publishes the public catalogue snapshot.
+DIOC is a Next.js storefront for the DIOC fashion brand. The repository also contains the local administration studio under `admin`, which manages the catalogue and publishes the public snapshot served by the storefront.
 
 ## Run the website locally
 
@@ -14,9 +14,26 @@ npm run dev
 
 Set `NEXT_PUBLIC_SITE_URL` for canonical links and metadata. The support email defaults to `dominicnjoroge079@gmail.com` and can be overridden with `NEXT_PUBLIC_SUPPORT_EMAIL`; enquiries can be sent by WhatsApp or email. Never commit local environment files.
 
+## Run the administration studio
+
+The local admin is a browser-based workspace served only on your computer. It uses a local JSON data store and image folder, has no cloud dependencies and does not require Supabase credentials.
+
+```powershell
+Set-Location .\admin
+npm install
+npm run build
+npm start
+```
+
+Open `http://127.0.0.1:4173`. The first launch asks you to create an administrator account and shows a one-time recovery key. From the repository root you can also run `npm run admin` to build and start it in one step.
+
+Local data is stored under `%APPDATA%\DIOC\Studio\` by default, or in the folder set by `DIOC_ADMIN_DATA_DIR`. See [ADMIN_PORTAL_SETUP.md](./ADMIN_PORTAL_SETUP.md) for setup, backups and publishing details.
+
 ## Website catalogue publishing
 
-The desktop administration app stores catalogue records and photos locally. Configure **Store settings → Website repository** and enable automatic publishing to generate `lib/published-catalog.json`, `lib/published-catalog.ts`, `lib/published-catalog.manifest.json` and `public/catalog-images`, commit those generated files, and push to the Cloudflare-connected Git branch after product, status, deletion, or stock changes. The storefront validates the published JSON against the manifest's SHA-256 version and product IDs before serving it. Cloudflare Workers Builds deploys the new snapshot. See [ADMIN_PORTAL_SETUP.md](./ADMIN_PORTAL_SETUP.md) for requirements and the retry workflow.
+The administration studio stores catalogue records and photos locally. In **Settings → Website repository**, choose a clean Git checkout of this website repository and enable automatic publishing if desired. The admin exports its local catalogue, runs `admin/publish-local-catalog.mjs`, updates `lib/published-catalog.json`, `lib/published-catalog.ts`, `lib/published-catalog.manifest.json` and `public/catalog-images`, then commits only those generated paths and pushes the current branch. Cloudflare Workers Builds deploys the new snapshot.
+
+The storefront validates the published JSON against the manifest's SHA-256 version and product IDs before serving it. Draft and archived products stay local. See [ADMIN_PORTAL_SETUP.md](./ADMIN_PORTAL_SETUP.md) for the publishing requirements and retry workflow.
 
 ## Shopping and client care
 
@@ -29,15 +46,8 @@ The desktop administration app stores catalogue records and photos locally. Conf
 
 ```powershell
 npm run build
-```
-
-Desktop administration app:
-
-```powershell
-Set-Location .\desktop-admin
-npm run build
-npm test
-cargo test --manifest-path src-tauri\Cargo.toml
+npm run admin:build
+npm run admin:test
 ```
 
 ## Deploy to Cloudflare Workers
@@ -51,7 +61,7 @@ This storefront uses dynamic Next.js rendering, so deploy it as a Worker with Op
 
 `npm run cf:preview` runs the built Worker locally. `npm run cf:deploy` builds, populates the static-assets cache and deploys directly from an authenticated local terminal. Never commit `.env.local`, `.dev.vars`, API tokens, or service-role credentials.
 
-See [DEVELOPMENT.md](./DEVELOPMENT.md) for project status and [ADMIN_PORTAL_SETUP.md](./ADMIN_PORTAL_SETUP.md) for desktop administration and catalogue publishing.
+See [DEVELOPMENT.md](./DEVELOPMENT.md) for project status and [ADMIN_PORTAL_SETUP.md](./ADMIN_PORTAL_SETUP.md) for local administration and catalogue publishing.
 
 ## Upload this project to GitHub
 

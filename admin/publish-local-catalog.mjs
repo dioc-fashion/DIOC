@@ -130,7 +130,7 @@ function mapProduct(product, imagePaths) {
 async function main() {
   const inputPath = process.argv[2];
   if (!inputPath) {
-    fail('Usage: node ./desktop-admin/publish-local-catalog.mjs <dioc-products-export.json>');
+    fail('Usage: node ./admin/publish-local-catalog.mjs <dioc-products-export.json>');
   }
 
   const exportPath = path.resolve(process.cwd(), inputPath);

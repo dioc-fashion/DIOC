@@ -33,7 +33,5 @@ npm-debug.log*
 state/
 tmp/
 
-desktop-admin/
-!desktop-admin/
-desktop-admin/*
-!desktop-admin/publish-local-catalog.mjs
+# Local administration data
+admin/data/

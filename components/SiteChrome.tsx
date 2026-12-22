@@ -10,7 +10,6 @@ import { siteConfig } from '@/lib/config';
 
 export function SiteChrome({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
-  if (pathname.startsWith('/admin')) return children;
 
   return (
     <>

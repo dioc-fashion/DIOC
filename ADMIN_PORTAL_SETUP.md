@@ -1,119 +1,97 @@
-# DIOC local administration
+# DIOC Studio — local administration
 
-The Windows desktop app in `desktop-admin` is the administration application. Its SQLite database, product photographs, and encrypted backups live under:
+The administration app lives in `admin/`. It is a private local browser workspace made of a Node HTTP server and a React/Vite interface. It runs only on your computer, stores data locally, and publishes a static catalogue snapshot to the storefront repository.
+
+There is no deployed admin route on the public website: the former cloud admin, `/local-admin` notice and Tauri desktop app have been removed.
+
+## Requirements
+
+- Node.js 20 or newer (Node 24 is recommended)
+- Git configured with push access to the website repository
+- A clean checkout of the DIOC website repository
+
+## Run
+
+```powershell
+Set-Location .\admin
+npm install
+npm run build
+npm start
+```
+
+Open `http://127.0.0.1:4173`.
+
+From the repository root, `npm run admin` builds and starts the same workspace. To use a custom data directory:
+
+```powershell
+$env:DIOC_ADMIN_DATA_DIR = "D:\DIOC\StudioData"
+npm start
+```
+
+## First launch and security
+
+- The first launch asks you to create an administrator name and a password of at least 12 characters.
+- Passwords and recovery keys are hashed with scrypt; neither is stored in plaintext.
+- The recovery key is shown once. Store it privately — it is required to reset the administrator password.
+- Five failed sign-in attempts temporarily lock the account for five minutes.
+- The session locks after the idle timeout configured in **Settings** (15 minutes by default).
+- The server binds to `127.0.0.1` and uses an HttpOnly, SameSite=Strict session cookie. Do not expose it to a network.
+
+## Local data
+
+By default data is stored under:
 
 ```text
-%APPDATA%\ke.co.dioc.local-admin\DIOC\
+%APPDATA%\DIOC\Studio\
 ```
 
-The first launch asks you to create an administrator name and a password of at least 12 characters. Passwords and recovery keys are hashed with Argon2id. Store the one-time recovery key privately; password recovery rotates it. Login attempts are limited, and the workspace locks after the configured idle timeout.
+It contains:
 
-The former browser-based admin portal and its Supabase-backed APIs have been retired. `/admin` and `admin.dioc.co.ke` now point to a notice; legacy admin API requests return `410 Gone`. The public website remains online and serves the catalogue snapshot published from this desktop app. The desktop app does not contain Supabase credentials and does not require the laptop to be online.
+- `store.json` — administrator credentials, settings, products, stock history, activity and publishing jobs
+- `uploads\` — managed product images
+- `exports\` — generated catalogue export JSON files
+- `backups\` — encrypted `.diocbackup` files
 
-## Run and build the desktop app
+The old desktop app data directory (`%APPDATA%\ke.co.dioc.local-admin\DIOC\`) is left untouched as a historical backup and is not used by DIOC Studio.
 
-From PowerShell:
+## Catalogue management
+
+- **Dashboard** shows product counts, stock totals, low-stock items and recent activity.
+- **Products** lists, searches and filters the catalogue. Products can be draft, published or archived.
+- **New product / Edit product** manages details, audience, pricing, sale pricing, stock, sizes, colours, tags and up to 12 JPEG/PNG/WebP images (10 MB each).
+- **Inventory** adjusts stock with a required reason and records every movement.
+- Archived products can be permanently deleted, including their managed images.
+- Published products appear in the next snapshot. Draft and archived products stay local.
+
+## Publishing to the storefront
+
+1. Open **Settings**.
+2. Set **Website repository path** to a clean checkout of this website repository (for example `C:\Users\YOU\dioc-website`). It must contain `admin/publish-local-catalog.mjs`, have an initial commit, an `origin` remote and working Git push authentication.
+3. Enable **Automatically publish after product, stock or archive changes** if desired, then save.
+4. Use **Publishing** to run **Prepare snapshot only** or **Publish to storefront** manually.
+
+Publishing exports the catalogue, runs `admin/publish-local-catalog.mjs` in the configured checkout, updates:
+
+- `lib/published-catalog.json`
+- `lib/published-catalog.ts`
+- `lib/published-catalog.manifest.json`
+- `public/catalog-images\`
+
+For a full publish, only those generated paths are committed and the current branch is pushed. Cloudflare Workers Builds then deploys the snapshot using `npm run cf:build` and `npx opennextjs-cloudflare deploy`.
+
+If publishing fails, the local product edit remains saved and the failure is recorded in the publishing history. Fix the repository issue and use **Publish to storefront** to retry. The admin never stores Cloudflare or GitHub tokens; Git credentials stay in the system Git configuration.
+
+## Import and export
+
+- **Publishing → Download export JSON** downloads a portable catalogue export including image data.
+- **Publishing → Choose export JSON** imports a DIOC export (format version 1). Existing product IDs are skipped so nothing is overwritten.
+- **Backups** creates AES-256-GCM encrypted `.diocbackup` files using a passphrase you choose. Restoring requires that passphrase and replaces the current local catalogue and images, then signs you out.
+
+## Tests and build
 
 ```powershell
-Set-Location .\desktop-admin
-npm install
-npm run tauri:dev
+npm run build
+npm test
 ```
 
-To produce a Windows installer:
-
-```powershell
-npm run tauri:build
-```
-
-Windows packaging requires Visual Studio Build Tools with the C++ workload/MSVC linker and a Windows SDK. Tauri also requires WebView2; NSIS is required for its NSIS installer target. The Windows NSIS installer has been built and verified at `desktop-admin/src-tauri/target/release/bundle/nsis/DIOC Local Administration_0.1.0_x64-setup.exe`.
-
-## Product and image migration
-
-Local imports are additive: they reject duplicate SKUs and never delete cloud or local records. The migration utility is a one-time, credential-free importer; it reads a JSON export and downloads only publicly readable product images. It does not write to Supabase.
-
-1. Keep the existing cloud project and its data intact. In the Supabase SQL Editor for the correct project, run this **read-only** query after the product schema/migrations exist. Copy the `catalog` JSON value to a UTF-8 file such as `supabase-catalog.json`.
-
-   ```sql
-   select jsonb_pretty(
-     coalesce(
-       jsonb_agg(
-         jsonb_build_object(
-           'sku', p.sku,
-           'name', p.name,
-           'description', coalesce(p.description, ''),
-           'category_name', c.name,
-           'product_type', p.product_type,
-           'gender', p.gender,
-           'target_audience', p.target_audience,
-           'price_kes', p.price_kes,
-           'sale_price_kes', p.sale_price_kes,
-           'is_sale', p.is_sale,
-           'featured', p.featured,
-           'is_new', p.is_new,
-           'active', p.active,
-           'available', p.available,
-           'status', p.status,
-           'created_at', p.created_at,
-           'published_at', p.published_at,
-           'stock', coalesce((
-             select sum(v.stock_quantity)::integer
-             from public.product_variants v
-             where v.product_id = p.id
-           ), 0),
-           'sizes', coalesce((
-             select jsonb_agg(distinct v.size) filter (where v.size is not null)
-             from public.product_variants v
-             where v.product_id = p.id
-           ), '[]'::jsonb),
-           'colours', coalesce((
-             select jsonb_agg(distinct v.color) filter (where v.color is not null)
-             from public.product_variants v
-             where v.product_id = p.id
-           ), '[]'::jsonb),
-           'variants', coalesce((
-             select jsonb_agg(jsonb_build_object(
-               'size', v.size, 'color', v.color, 'stock_quantity', v.stock_quantity
-             ) order by v.size, v.color)
-             from public.product_variants v
-             where v.product_id = p.id
-           ), '[]'::jsonb),
-           'images', coalesce((
-             select jsonb_agg(jsonb_build_object(
-               'storage_path', i.storage_path, 'sort_order', i.sort_order
-             ) order by i.sort_order)
-             from public.product_images i
-             where i.product_id = p.id
-           ), '[]'::jsonb)
-         ) order by p.created_at desc, p.id desc
-       ),
-       '[]'::jsonb
-     )
-   ) as catalog
-   from public.products p
-   left join public.categories c on c.id = p.category_id;
-   ```
-
-2. With Node.js 18 or newer, create local import file(s). Replace the URL with the project URL (no secret key is used):
-
-   ```powershell
-   node .\desktop-admin\migrate-supabase-catalog.mjs .\supabase-catalog.json https://YOUR_PROJECT_REF.supabase.co .\supabase-import
-   ```
-
-   The utility fetches image objects from the public `product-images` bucket, validates their type and size, keeps `created_at`/`published_at`, and splits large exports into files below the app's 64 MB import limit. The bucket must allow public reads for this migration method.
-
-3. In the desktop app, choose **Publishing → Import catalogue**, select each generated JSON file once, and verify product counts, images, categories, audience, stock, and creation dates. Duplicate SKUs are rejected rather than overwritten.
-
-4. Do not remove cloud data or disable the public cloud catalogue until you have verified the local import and chosen a separate publishing workflow. Orders and customer records are not included in this product/image migration utility; they remain untouched in the cloud database and are not automatically imported.
-
-The configured Supabase project previously checked in this workspace did not expose `public.products`; therefore no live data migration could be performed or verified here. Do not substitute demonstration data. Resolve the correct source project/schema first, and keep the cloud records until the local import is verified.
-
-## Local operations and website publishing
-
-- Products are ordered by `created_at DESC, id DESC`; edits preserve `created_at`. First publication is stored in `published_at`.
-- Product images are compressed in the app, stored per product under the app data directory, and deleted/replaced from their managed folder when the product changes.
-- Backups are encrypted with AES-256-GCM and contain the SQLite database and managed product images. The encryption key is held by the current Windows user account's credential store; keep a copy of the keychain/Windows profile as well as backups. A backup may not be restorable on a different Windows account or computer.
-- Automatic backups are attempted daily; manual backup, validation, and restore are available in **Backups**. A successful restore locks the workspace and requires sign-in again.
-- **Automatic website publishing:** The desktop app and website do not share a live database. The admin saves products and photos in local SQLite; the storefront serves `lib/published-catalog.json` (validated against `lib/published-catalog.manifest.json`) and `public/catalog-images`. In the desktop app's **Store settings**, choose a clean checkout of this website repository and enable automatic publishing. Product saves/imports, publication changes, deletions, and stock adjustments then regenerate the snapshot, commit only those generated catalogue paths, and push the current branch to `origin`. Configure the Cloudflare Workers Builds Git integration for that branch; each push triggers a deployment. Git credentials remain in the Windows Git setup, and the app never stores a Cloudflare token.
-- Automatic publishing requires Node.js, Git, an initial commit, a configured `origin`, a named branch, a clean working tree, and working Git push authentication. If a local change is saved but publishing fails, the admin reports the failure and the **Publishing → Deploy to storefront** action can retry. Products appear online after the Cloudflare Worker build/deployment completes. The manual **Prepare snapshot only** action remains available. The publisher includes published, in-stock products and writes `lib/published-catalog.json`, `lib/published-catalog.ts`, `lib/published-catalog.manifest.json` plus images under `public/catalog-images`; drafts and out-of-stock items are omitted.
-- The desktop app does not upload to the website or embed privileged cloud credentials. Publishing is complete only after the generated snapshot and images are included in a website deployment.
+Tests cover credentials and recovery, product CRUD and images, stock adjustments, SKU and sale validation, export/import, encrypted backup/restore, and prepare/push publishing against a temporary Git repository.

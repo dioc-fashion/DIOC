@@ -8,15 +8,16 @@
 - Complete launch copy for policies, FAQs, size guide, journal articles, about page and contact handoff in `lib/content.ts` and the corresponding pages.
 - Contact form hands off to WhatsApp or email (`dominicnjoroge079@gmail.com` by default), with clear status feedback.
 - Per-page metadata, Open Graph/Twitter tags, canonical links, JSON-LD FAQ schema, expanded sitemap and robots rules, and security headers in `middleware.ts`.
-- Standalone Tauri 2 desktop admin using local SQLite, managed product images, Argon2id authentication, AES-256-GCM backups and automatic Git snapshot publishing. The desktop app writes `lib/published-catalog.json`, `lib/published-catalog.ts`, `lib/published-catalog.manifest.json` and `public/catalog-images`.
-- Supabase/PostgreSQL starter migrations remain in `supabase/` for future use; the current storefront does not require Supabase credentials.
+- Fresh local administration studio in `admin`: Node HTTP server + React/Vite interface, local JSON catalogue store, managed product images, scrypt-hashed administrator credentials with one-time recovery key, idle auto-lock, stock history, encrypted AES-256-GCM backups, catalogue import/export and Git snapshot publishing. It writes `lib/published-catalog.json`, `lib/published-catalog.ts`, `lib/published-catalog.manifest.json` and `public/catalog-images`.
+- The former Tauri desktop admin and browser admin routes have been removed. There are no deployed `/admin`, `/local-admin` or `/api/admin/*` routes.
+- Supabase/PostgreSQL starter migrations remain in `supabase/` for future use; the current storefront and local admin do not require Supabase credentials.
 
 ## Local setup
 1. Install Node.js 20+.
 2. Copy `.env.example` to `.env.local` and set `NEXT_PUBLIC_SITE_URL`; the support email defaults to `dominicnjoroge079@gmail.com` and can be overridden with `NEXT_PUBLIC_SUPPORT_EMAIL`.
-3. Run `npm install` then `npm run dev`.
+3. Run `npm install` then `npm run dev` for the storefront.
 4. Visit `http://localhost:3000`.
-5. See [ADMIN_PORTAL_SETUP.md](./ADMIN_PORTAL_SETUP.md) for local desktop admin setup, safe product/image migration, and public catalogue publishing.
+5. For administration, run `npm install`, `npm run build` and `npm start` in `admin`, or run `npm run admin` from the root. Open `http://127.0.0.1:4173`. See [ADMIN_PORTAL_SETUP.md](./ADMIN_PORTAL_SETUP.md).
 
 ## Cloudflare Workers
 - The storefront requires server-side Next.js rendering. Deploy through Cloudflare Workers using the OpenNext adapter; a static Pages deployment does not support all storefront routes.
@@ -26,14 +27,16 @@
 - Build and Cloudflare task scripts use `scripts/run-cloudflare-task.mjs` to prevent overlapping builds in the same checkout.
 
 ## Local admin and published catalogue
-- The production storefront URL is `https://dioc-storefront.dominicnjoroge079.workers.dev`. Manage the business in the Windows desktop app under `desktop-admin`; `/admin` redirects to a migration notice and legacy `/api/admin/*` requests return `410 Gone`.
+- The production storefront URL is `https://dioc-storefront.dominicnjoroge079.workers.dev`. Manage the business in the local browser studio under `admin`; it is never deployed with the storefront.
+- The admin stores its catalogue, activity log and images under `%APPDATA%\DIOC\Studio\` by default. Override this with `DIOC_ADMIN_DATA_DIR` for a separate workspace or tests.
 - The storefront serves the published static catalogue snapshot (`lib/published-catalog.json` checked against `lib/published-catalog.manifest.json`) and local images under `public/catalog-images`.
-- The desktop admin stores its catalogue in local SQLite. Configure the admin's website repository and automatic publishing to regenerate, commit and push the snapshot; the Cloudflare Workers Build for that branch deploys it.
-- See [ADMIN_PORTAL_SETUP.md](./ADMIN_PORTAL_SETUP.md) for desktop build, safe product/image migration, backup, automatic publishing requirements and retries.
+- In the admin's **Settings**, configure a clean website Git checkout and enable automatic publishing if desired. Product saves, archive actions and stock adjustments then regenerate the snapshot, commit only the generated catalogue paths and push the current branch; Cloudflare Workers Builds deploys it. The **Publishing** desk also supports manual prepare/push, JSON export and JSON import.
+- The admin creates encrypted backups with a user-supplied passphrase. Backups include catalogue data and images; the passphrase is never stored.
+- See [ADMIN_PORTAL_SETUP.md](./ADMIN_PORTAL_SETUP.md) for setup, publishing requirements, backups and recovery.
 
 ## Owner sign-off before launch
 - Confirm the business-owned values in `lib/content.ts` match DIOC's approved terms: returns window (currently 7 days), delivery timelines (Nairobi 1–3 business days, other counties 2–5), delivery-fee handling, refund timing (5–10 business days), privacy/data-controller wording, and the published size charts. The copy is complete and launch-ready but should be approved by the owner.
-- Import and publish the approved products, photos, stock and prices from the desktop admin. The current snapshot contains the catalogue published on 22 December 2026.
+- Import and publish the approved products, photos, stock and prices from the admin. The current snapshot contains the catalogue published on 22 December 2026.
 - Support email is configured as `dominicnjoroge079@gmail.com` and shown on the contact page and footer; override `NEXT_PUBLIC_SUPPORT_EMAIL` if it changes.
 - Customer accounts and passwords are intentionally not enabled. The account page shows the device's bag and wishlist and directs customers to WhatsApp client care. There is no server-side order creation or online payment/M-Pesa integration; WhatsApp remains the order conversation flow.
 - Add analytics/monitoring identifiers or a custom domain in Cloudflare if required; these are operational settings rather than application code.
@@ -41,14 +44,13 @@
 
 ## Testing performed
 - Root storefront production build (`npm run build`) succeeds with all routes compiled.
-- Desktop frontend production build (`npm run build` in `desktop-admin`) succeeds.
-- Desktop publisher tests (`npm test` in `desktop-admin`) pass 8/8.
-- Rust backend unit tests (`cargo test --manifest-path src-tauri\Cargo.toml`) pass 13/13.
-- Windows NSIS installer build: `desktop-admin/src-tauri/target/release/bundle/nsis/DIOC Local Administration_0.1.0_x64-setup.exe`.
-- Public-site route smoke checks: all storefront routes including prerendered about, FAQ, size guide, policy and journal article pages return 200 on the deployed Worker; `/privacy` redirects to `/policies/privacy`, `/admin` redirects to `/local-admin`, legacy admin APIs return 410, and `/api/catalog` reports the published snapshot version.
-- Browser layout smoke checks for the admin save-action row at desktop, tablet and mobile widths.
+- Admin frontend production build (`npm run admin:build`) succeeds.
+- Admin backend tests (`npm run admin:test`) pass 7/7: credentials/recovery, product CRUD and images, stock adjustments, SKU/sale validation, export/import, encrypted backup/restore, and prepare/push publishing to a temporary Git repository.
+- Admin HTTP smoke checks: setup, login cookie, product creation, dashboard, export and logout.
+- Public-site route smoke checks: all storefront routes including prerendered about, FAQ, size guide, policy and journal article pages return 200 on the deployed Worker; `/privacy` redirects to `/policies/privacy`, and `/api/catalog` reports the published snapshot version.
 
 ## UI architecture
 - App-wide chrome and the single cart/wishlist provider are composed in `app/layout.tsx`.
 - Reusable motion components live in `components/animation/`; global brand and responsive overrides live in `app/premium.css`.
-- Tailwind is not installed or used in this project; the existing custom CSS system is retained to avoid introducing an unused styling stack.
+- Tailwind is not installed or used in the storefront; the existing custom CSS system is retained to avoid introducing an unused styling stack.
+- The admin has its own React/Vite interface and CSS in `admin/src`; it is built into `admin/dist` and served by `admin/server.mjs` on localhost only.
