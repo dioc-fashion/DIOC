@@ -1,11 +1,13 @@
+import type { Metadata } from 'next';
 import Image from 'next/image';
 import Link from 'next/link';
+import { journalPosts } from '@/lib/content';
 
-const stories = [
-  ['The new ease of tailoring', 'A quiet guide to balance, proportion and pieces that stay with you.', 'https://images.unsplash.com/photo-1485230895905-ec40ba36b9bc?auto=format&fit=crop&w=1100&q=85'],
-  ['A wardrobe in considered shades', 'Why the right neutral is never simply neutral.', 'https://images.unsplash.com/photo-1525507119028-ed4c629a60a3?auto=format&fit=crop&w=1100&q=85'],
-  ['Notes from the atelier', 'The details and decisions behind a future DIOC collection.', 'https://images.unsplash.com/photo-1490481651871-ab68de25d43d?auto=format&fit=crop&w=1100&q=85'],
-];
+export const metadata: Metadata = {
+  title: 'Journal',
+  description: 'Style notes, wardrobe ideas and stories from the DIOC atelier.',
+  alternates: { canonical: '/journal' },
+};
 
 export default function Journal() {
   return (
@@ -13,13 +15,21 @@ export default function Journal() {
       <p className="eyebrow">DIOC Journal</p>
       <h1>Notes on a<br /><em>considered life.</em></h1>
       <div className="story-grid">
-        {stories.map(([title, copy, image]) => (
-          <article className="story" key={title}>
-            <Image src={image} alt="" width={1100} height={825} sizes="(max-width: 800px) 90vw, 30vw" />
-            <p className="eyebrow">Style notes</p>
-            <h2>{title}</h2>
-            <p>{copy}</p>
-            <Link className="underlink" href="/contact">Read story <span>→</span></Link>
+        {journalPosts.map((post) => (
+          <article className="story" key={post.slug}>
+            <Link href={`/journal/${post.slug}`} className="story-image" aria-label={post.title}>
+              <Image
+                src={post.image}
+                alt={post.imageAlt}
+                width={1100}
+                height={825}
+                sizes="(max-width: 800px) 90vw, 30vw"
+              />
+            </Link>
+            <p className="eyebrow">{post.category} · {post.readTime}</p>
+            <h2><Link href={`/journal/${post.slug}`}>{post.title}</Link></h2>
+            <p>{post.excerpt}</p>
+            <Link className="underlink" href={`/journal/${post.slug}`}>Read story <span>→</span></Link>
           </article>
         ))}
       </div>

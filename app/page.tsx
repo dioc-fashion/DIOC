@@ -33,6 +33,12 @@ export default async function Home() {
         <span className="hero-caption">A study in contrasts, 01—26</span>
       </section>
 
+      <section className="brand-promises" aria-label="DIOC service highlights">
+        <p><span>01</span> Curated in Kenya</p>
+        <p><span>02</span> Complimentary delivery on orders of KES 20,000 and above</p>
+        <p><span>03</span> Considered packaging</p>
+      </section>
+
       <SmoothSection className="intro">
         <p className="eyebrow">The DIOC point of view</p>
         <h2>Pieces that hold a room<br />without saying a word.</h2>
@@ -55,11 +61,17 @@ export default async function Home() {
           <div><p className="eyebrow">Selected pieces</p><h2>Featured pieces</h2></div>
           <Link href="/new-arrivals" className="underlink">Shop all <span>→</span></Link>
         </Reveal>
-        <StaggerContainer className="product-grid featured-products">
-          {displayedFeatured.map((product) => (
-            <ProductCard product={product} key={product.id} />
-          ))}
-        </StaggerContainer>
+        {displayedFeatured.length ? (
+          <StaggerContainer className="product-grid featured-products">
+            {displayedFeatured.map((product) => (
+              <ProductCard product={product} key={product.id} />
+            ))}
+          </StaggerContainer>
+        ) : (
+          <p className="catalogue-empty">
+            New pieces are being prepared. Please check back soon or message us on WhatsApp for the latest arrivals.
+          </p>
+        )}
       </section>
 
       <SmoothSection className="atelier">

@@ -1,17 +1,22 @@
-import { siteConfig } from '@/lib/config';
+import type { Metadata } from 'next';
+import { AccountDashboard } from '@/components/AccountDashboard';
+
+export const metadata: Metadata = {
+  title: 'My DIOC',
+  description: 'View your saved bag and wishlist and reach the DIOC client-care team for personal order assistance.',
+  alternates: { canonical: '/account' },
+};
 
 export default function Account() {
   return (
-    <main className="simple-page">
+    <main className="simple-page account-page">
       <p className="eyebrow">My DIOC</p>
       <h1>Private client care.</h1>
-      <div className="auth-card">
-        <h2>Shop with a personal touch</h2>
-        <p>DIOC uses WhatsApp for orders and client care. No account is required to browse or place an enquiry.</p>
-        <a className="primary" href={siteConfig.whatsappLink('Hello DIOC, I would like some assistance with my account or order.')} target="_blank" rel="noreferrer">
-          Contact DIOC on WhatsApp
-        </a>
-      </div>
+      <p className="lead">
+        Your bag and wishlist stay on this device, and our team is here whenever you need help with
+        an order, a size or a piece you have seen.
+      </p>
+      <AccountDashboard />
     </main>
   );
 }

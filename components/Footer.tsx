@@ -14,13 +14,21 @@ export function Footer() {
         <Link href="/women">Women</Link>
         <Link href="/men">Men</Link>
         <Link href="/kids">Kids</Link>
+        <Link href="/collections">Collections</Link>
         <Link href="/journal">Journal</Link>
+        <Link href="/about">About DIOC</Link>
+        <Link href="/faq">FAQ</Link>
+        <Link href="/size-guide">Size guide</Link>
       </div>
       <div>
         <h3>Client care</h3>
         <Link href="/contact">Contact</Link>
-        <Link href="/policies/shipping">Shipping</Link>
-        <Link href="/policies/returns">Returns</Link>
+        <Link href="/account">My DIOC</Link>
+        <Link href="/policies/shipping">Shipping &amp; delivery</Link>
+        <Link href="/policies/returns">Returns &amp; exchanges</Link>
+        <Link href="/policies/payments">Payment information</Link>
+        <Link href="/policies/terms">Terms &amp; conditions</Link>
+        <Link href="/policies/privacy">Privacy policy</Link>
         <a href={`tel:${siteConfig.phone}`}>Call to order</a>
       </div>
       <div>
@@ -29,6 +37,10 @@ export function Footer() {
         <a href={siteConfig.whatsappLink('Hello DIOC, I would like some assistance.')} target="_blank" rel="noreferrer">
           WhatsApp DIOC →
         </a>
+        <Link href="/contact">Send an enquiry</Link>
+        {siteConfig.supportEmail ? (
+          <a href={`mailto:${siteConfig.supportEmail}`}>Email DIOC</a>
+        ) : null}
       </div>
       <small>© {new Date().getFullYear()} DIOC. {siteConfig.slogan}</small>
     </footer>

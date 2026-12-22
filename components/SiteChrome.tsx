@@ -15,7 +15,7 @@ export function SiteChrome({ children }: { children: React.ReactNode }) {
   return (
     <>
       <div className="announcement">
-        <span>Complimentary delivery on orders over KES 20,000</span>
+        <span>Complimentary delivery on orders of KES 20,000 and above</span>
         <span className="announcement-separator" aria-hidden="true">·</span>
         <span>Kenyan orders only</span>
       </div>

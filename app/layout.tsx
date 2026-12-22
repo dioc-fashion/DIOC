@@ -3,7 +3,7 @@ import './globals.css';
 import './premium.css';
 import { SiteChrome } from '@/components/SiteChrome';
 import { StoreProvider } from '@/components/StoreProvider';
-import { siteUrl } from '@/lib/config';
+import { siteConfig, siteUrl } from '@/lib/config';
 
 export const viewport = {
   width: 'device-width',
@@ -12,9 +12,11 @@ export const viewport = {
 };
 
 export const metadata: Metadata = {
-  title: { default: 'DIOC | Timeless Style. Modern Elegance.', template: '%s | DIOC' },
-  description: 'DIOC is a premium contemporary fashion house in Kenya.',
+  title: { default: `${siteConfig.name} | Timeless Style. Modern Elegance.`, template: `%s | ${siteConfig.name}` },
+  description: siteConfig.description,
   metadataBase: new URL(siteUrl),
+  applicationName: siteConfig.name,
+  keywords: ['DIOC', 'Kenyan fashion', 'women’s fashion', 'men’s fashion', 'kidswear', 'Nairobi boutique', 'online fashion Kenya'],
   icons: {
     icon: [
       { url: '/favicon.svg', type: 'image/svg+xml' },
@@ -25,8 +27,24 @@ export const metadata: Metadata = {
     shortcut: '/favicon.ico',
   },
   manifest: '/site.webmanifest',
-  openGraph: { type: 'website', locale: 'en_KE', siteName: 'DIOC', images: ['/og-dioc.png'] },
+  openGraph: {
+    type: 'website',
+    locale: 'en_KE',
+    siteName: siteConfig.name,
+    title: `${siteConfig.name} | Timeless Style. Modern Elegance.`,
+    description: siteConfig.description,
+    url: siteUrl,
+    images: [{ url: '/og-dioc.png', alt: `${siteConfig.name} — ${siteConfig.slogan}` }],
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: `${siteConfig.name} | Timeless Style. Modern Elegance.`,
+    description: siteConfig.description,
+    images: ['/og-dioc.png'],
+  },
+  robots: { index: true, follow: true },
 };
+
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="en">

@@ -11,7 +11,11 @@ const productSchema = z.object({
   slug: z.string(),
   name: z.string(),
   gender: z.enum(['women', 'men', 'boys', 'girls', 'unisex']),
+  targetAudience: z.enum(['men', 'women', 'boys', 'girls', 'unisex_kids', 'unisex']).optional(),
+  collection: z.string().optional(),
+  createdAt: z.string().optional(),
   category: z.string(),
+  type: z.string().optional(),
   price: z.number(),
   salePrice: z.number().optional(),
   description: z.string(),
@@ -47,6 +51,14 @@ type Store = {
 
 const CartContext = createContext<Store | undefined>(undefined);
 
+function maxStock(product: Product) {
+  return Math.max(1, Math.floor(product.stock));
+}
+
+function isUnavailable(product: Product) {
+  return product.available === false || !Number.isFinite(product.stock) || product.stock <= 0;
+}
+
 function readStorage<T>(key: string, schema: z.ZodType<T>): T | undefined {
   try {
     const stored = localStorage.getItem(key);
@@ -69,7 +81,14 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     const savedItems = readStorage('dioc-cart', cartSchema);
     const savedWishlist = readStorage('dioc-wishlist', wishlistSchema);
-    if (savedItems) setItems(savedItems);
+    if (savedItems) {
+      setItems(savedItems
+        .filter((item) => !isUnavailable(item.product))
+        .map((item) => ({
+          ...item,
+          quantity: Math.min(item.quantity, maxStock(item.product)),
+        })));
+    }
     if (savedWishlist) setWishlist(savedWishlist);
     setHydrated(true);
   }, []);
@@ -85,11 +104,18 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   }, [hydrated, items, wishlist]);
 
   const add = useCallback((product: Product, size: string, color: string, quantity = 1) => {
+    if (isUnavailable(product)) return;
+    const limit = maxStock(product);
+    const requested = Math.max(1, Math.min(Math.floor(quantity), limit));
     setItems((current) => {
       const at = current.findIndex((item) => item.product.id === product.id && item.size === size && item.color === color);
       return at > -1
-        ? current.map((item, index) => index === at ? { ...item, quantity: item.quantity + quantity } : item)
-        : [...current, { product, size, color, quantity }];
+        ? current.map((item, index) => (
+            index === at
+              ? { ...item, product, quantity: Math.min(limit, item.quantity + requested) }
+              : item
+          ))
+        : [...current, { product, size, color, quantity: requested }];
     });
     setDrawerOpen(true);
   }, []);
@@ -99,9 +125,12 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const update = useCallback((index: number, quantity: number) => {
-    setItems((current) => current.map((item, itemIndex) => (
-      itemIndex === index ? { ...item, quantity: Math.max(1, quantity) } : item
-    )));
+    setItems((current) => current.map((item, itemIndex) => {
+      if (itemIndex !== index) return item;
+      const limit = maxStock(item.product);
+      const next = Number.isFinite(quantity) ? Math.floor(quantity) : 1;
+      return { ...item, quantity: Math.min(limit, Math.max(1, next)) };
+    }));
   }, []);
 
   const toggleWishlist = useCallback((productId: string) => {

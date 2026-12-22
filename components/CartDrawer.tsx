@@ -24,11 +24,12 @@ function keepFocusInside(event: ReactKeyboardEvent<HTMLElement>) {
 }
 
 export function CartDrawer() {
-  const { items, drawerOpen, setDrawerOpen, remove, update } = useCart();
+  const { items, count, drawerOpen, setDrawerOpen, remove, update } = useCart();
   const [name, setName] = useState('');
   const [location, setLocation] = useState('');
   const closeButtonRef = useRef<HTMLButtonElement>(null);
   const total = items.reduce((sum, item) => sum + effectivePrice(item.product) * item.quantity, 0);
+  const freeDelivery = total >= siteConfig.freeDeliveryThreshold;
 
   useEffect(() => {
     if (!drawerOpen) return;
@@ -91,49 +92,73 @@ export function CartDrawer() {
         onKeyDown={keepFocusInside}
       >
         <div className="drawer-head">
-          <h2>Your bag ({items.length})</h2>
+          <h2>Your bag ({count})</h2>
           <button ref={closeButtonRef} type="button" onClick={() => setDrawerOpen(false)} aria-label="Close bag"><X /></button>
         </div>
         <div className="drawer-items">
           {items.length === 0
             ? <p className="muted">Your bag is waiting for its first piece.</p>
-            : items.map((item, index) => (
-              <div className="cart-line" key={`${item.product.id}-${item.size}-${item.color}`}>
-                {item.product.images[0] ? (
-                  <Image src={item.product.images[0]} alt={item.product.name} width={75} height={95} sizes="75px" />
-                ) : (
-                  <div
-                    aria-hidden="true"
-                    style={{
-                      width: 75,
-                      height: 95,
-                      background: '#e9e3da',
-                      display: 'grid',
-                      placeItems: 'center',
-                      fontFamily: 'var(--mono)',
-                      fontSize: 9,
-                      color: 'var(--muted)',
-                    }}
-                  >
-                    DIOC
-                  </div>
-                )}
-                <div>
-                  <strong>{item.product.name}</strong>
-                  <small>{item.color} · {item.size}</small>
-                  <b>{formatKes(effectivePrice(item.product))}</b>
-                  <div className="qty">
-                    <button type="button" onClick={() => update(index, item.quantity - 1)} aria-label={`Decrease ${item.product.name} quantity`}><Minus size={13} /></button>
-                    <span aria-live="polite">{item.quantity}</span>
-                    <button type="button" onClick={() => update(index, item.quantity + 1)} aria-label={`Increase ${item.product.name} quantity`}><Plus size={13} /></button>
-                    <button type="button" className="remove" onClick={() => remove(index)}>Remove</button>
+            : items.map((item, index) => {
+              const limit = Math.max(1, Math.floor(item.product.stock));
+              return (
+                <div className="cart-line" key={`${item.product.id}-${item.size}-${item.color}`}>
+                  {item.product.images[0] ? (
+                    <Image src={item.product.images[0]} alt={item.product.name} width={75} height={95} sizes="75px" />
+                  ) : (
+                    <div
+                      aria-hidden="true"
+                      style={{
+                        width: 75,
+                        height: 95,
+                        background: '#e9e3da',
+                        display: 'grid',
+                        placeItems: 'center',
+                        fontFamily: 'var(--mono)',
+                        fontSize: 9,
+                        color: 'var(--muted)',
+                      }}
+                    >
+                      DIOC
+                    </div>
+                  )}
+                  <div>
+                    <strong>{item.product.name}</strong>
+                    <small>{item.color} · {item.size}{item.quantity >= limit ? ` · ${limit} in stock` : ''}</small>
+                    <b>{formatKes(effectivePrice(item.product))}</b>
+                    <div className="qty">
+                      <button
+                        type="button"
+                        onClick={() => update(index, item.quantity - 1)}
+                        disabled={item.quantity <= 1}
+                        aria-label={`Decrease ${item.product.name} quantity`}
+                      >
+                        <Minus size={13} />
+                      </button>
+                      <span aria-live="polite">{item.quantity}</span>
+                      <button
+                        type="button"
+                        onClick={() => update(index, item.quantity + 1)}
+                        disabled={item.quantity >= limit}
+                        aria-label={`Increase ${item.product.name} quantity`}
+                      >
+                        <Plus size={13} />
+                      </button>
+                      <button type="button" className="remove" onClick={() => remove(index)}>Remove</button>
+                    </div>
                   </div>
                 </div>
-              </div>
-            ))}
+              );
+            })}
         </div>
         <div className="drawer-total">
           <div><span>Estimated total</span><strong>{formatKes(total)}</strong></div>
+          {items.length > 0 ? (
+            <p className="delivery-note">
+              {freeDelivery
+                ? 'Complimentary delivery applies to this order.'
+                : `Delivery is complimentary on orders of ${formatKes(siteConfig.freeDeliveryThreshold)} and above.`}
+            </p>
+          ) : null}
           {items.length > 0 && (
             <div className="order-fields">
               <input value={name} onChange={(event) => setName(event.target.value)} placeholder="Your name (optional)" aria-label="Your name, optional" />

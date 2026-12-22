@@ -1,5 +1,12 @@
+import type { Metadata } from 'next';
 import Image from 'next/image';
 import Link from 'next/link';
+
+export const metadata: Metadata = {
+  title: 'Collections',
+  description: 'Explore the DIOC collections for women, men and kids, plus the latest new signatures.',
+  alternates: { canonical: '/collections' },
+};
 
 const collections = [
   ['women', 'The Women’s Edit', 'Refined essentials for the rhythm of every day.', 'https://images.unsplash.com/photo-1539109136881-3be0616acf4b?auto=format&fit=crop&w=1200&q=85'],

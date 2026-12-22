@@ -17,7 +17,8 @@ export function ProductCard({ product, priority = false }: { product: Product; p
   const [secondaryFailed, setSecondaryFailed] = useState(false);
   const primarySrc = product.images[0];
   const secondarySrc = product.images[1];
-  const badge = product.stock <= 0 ? 'Sold out' : product.new ? 'New' : null;
+  const soldOut = product.stock <= 0 || product.available === false;
+  const badge = soldOut ? 'Sold out' : product.sale && product.salePrice ? 'Sale' : product.new ? 'New' : null;
 
   return (
     <motion.article className="product-card" variants={staggerItem}>

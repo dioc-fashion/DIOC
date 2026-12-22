@@ -7,6 +7,11 @@ const remotePatterns: NonNullable<NextConfig['images']>['remotePatterns'] = [
 const nextConfig: NextConfig = {
   outputFileTracingRoot: process.cwd(),
   images: { remotePatterns },
+  async redirects() {
+    return [
+      { source: '/privacy', destination: '/policies/privacy', permanent: true },
+    ];
+  },
 };
 
 initOpenNextCloudflareForDev();

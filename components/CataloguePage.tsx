@@ -1,7 +1,7 @@
 'use client';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { ProductCard } from '@/components/ProductCard';
-import { compareNewestFirst, type Product, type TargetAudience } from '@/lib/catalog';
+import { compareNewestFirst, effectivePrice, type Product, type TargetAudience } from '@/lib/catalog';
 import { StaggerContainer } from '@/components/animation/StaggerContainer';
 
 type Props = {
@@ -20,6 +20,11 @@ function Content({ title, eyebrow, intro, initialGender = 'all', initialAudience
   const [query, setQuery] = useState(initialQuery);
   const [category, setCategory] = useState('all');
   const [sort, setSort] = useState('newest');
+
+  useEffect(() => {
+    setQuery(initialQuery);
+  }, [initialQuery]);
+
   const audienceProducts = useMemo(() => products.filter((product) => {
     if (initialAudience) {
       const audience = product.targetAudience ?? product.gender;
@@ -35,10 +40,10 @@ function Content({ title, eyebrow, intro, initialGender = 'all', initialAudience
   const result = useMemo(() => audienceProducts
     .filter((product) => (!newOnly || product.new)
       && (category === 'all' || product.category.trim().toLowerCase() === normalizedCategory)
-      && (!normalizedQuery || `${product.name} ${product.category} ${product.type ?? ''} ${product.description}`.toLowerCase().includes(normalizedQuery)))
+      && (!normalizedQuery || `${product.name} ${product.category} ${product.type ?? ''} ${product.description} ${product.colors.join(' ')} ${product.sizes.join(' ')}`.toLowerCase().includes(normalizedQuery)))
     .sort((a, b) => {
-      if (sort === 'price-low') return a.price - b.price || compareNewestFirst(a, b);
-      if (sort === 'price-high') return b.price - a.price || compareNewestFirst(a, b);
+      if (sort === 'price-low') return effectivePrice(a) - effectivePrice(b) || compareNewestFirst(a, b);
+      if (sort === 'price-high') return effectivePrice(b) - effectivePrice(a) || compareNewestFirst(a, b);
       if (sort === 'featured') return Number(Boolean(b.featured)) - Number(Boolean(a.featured)) || compareNewestFirst(a, b);
       return compareNewestFirst(a, b);
     }), [audienceProducts, category, normalizedCategory, newOnly, normalizedQuery, sort]);
@@ -62,12 +67,18 @@ function Content({ title, eyebrow, intro, initialGender = 'all', initialAudience
           <option value="price-high">Price: high to low</option>
         </select>
       </div>
-      <p className="result-count" aria-live="polite">{result.length} pieces</p>
+      <p className="result-count" aria-live="polite">{result.length} piece{result.length === 1 ? '' : 's'}</p>
       {result.length ? (
         <StaggerContainer className="product-grid stagger-grid">
           {result.map((product, index) => <ProductCard key={product.id} product={product} priority={index === 0} />)}
         </StaggerContainer>
-      ) : <p className="catalogue-empty">No pieces are currently available in this edit. Please check back soon.</p>}
+      ) : (
+        <p className="catalogue-empty">
+          {normalizedQuery
+            ? 'No pieces match your search. Try a different name, colour or size, or contact us on WhatsApp for help.'
+            : 'No pieces are currently available in this edit. Please check back soon.'}
+        </p>
+      )}
     </main>
   );
 }
