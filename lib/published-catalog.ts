@@ -2,6 +2,35 @@ import type { Product } from './catalog';
 
 export const publishedCatalog: Product[] = [
   {
+    "id": "a93170c5-73fa-4b4d-b833-b95f1217a251",
+    "slug": "he-53e022f7",
+    "name": "he",
+    "gender": "women",
+    "targetAudience": "women",
+    "collection": "default-women",
+    "createdAt": "2026-12-22T08:13:37.129106200+00:00",
+    "category": "dress",
+    "price": 50,
+    "description": "",
+    "images": [
+      "/catalog-images/53e022f7b67fdab7e984-1-7aa9b062253b.webp"
+    ],
+    "imagePositions": [
+      "50% 50%"
+    ],
+    "sizes": [
+      "L"
+    ],
+    "colors": [
+      "clear"
+    ],
+    "featured": false,
+    "new": true,
+    "sale": false,
+    "available": true,
+    "stock": 4
+  },
+  {
     "id": "1446620e-0ff0-40f4-bd95-55bf9c7506ec",
     "slug": "wo-631d7d62",
     "name": "wo",
