@@ -20,9 +20,9 @@
 
 ## Cloudflare Workers
 - The storefront requires server-side Next.js rendering. Deploy through Cloudflare Workers using the OpenNext adapter; a static Pages deployment does not support all storefront routes.
-- Connect the GitHub repository to Workers Builds with root directory `/`, build command `npm run cf:build`, and deploy command `npx wrangler deploy`.
+- Connect the GitHub repository to Workers Builds with root directory `/`, build command `npm run cf:build`, and deploy command `npx opennextjs-cloudflare deploy`. The deploy command copies prerendered route cache into the Worker's static assets before deploying; `open-next.config.ts` enables the static-assets incremental cache for those pages.
 - Configure `NEXT_PUBLIC_SITE_URL` and optional `NEXT_PUBLIC_SUPPORT_EMAIL` as build variables in Cloudflare. Do not upload `.env.local`, `.dev.vars`, or any privileged credentials to GitHub.
-- `npm run cf:preview` builds and runs the site in the local Workers runtime. `npm run cf:deploy` requires a Cloudflare-authenticated terminal.
+- `npm run cf:preview` builds and runs the site in the local Workers runtime. `npm run cf:deploy` builds, populates the cache and deploys directly from a Cloudflare-authenticated terminal.
 - Build and Cloudflare task scripts use `scripts/run-cloudflare-task.mjs` to prevent overlapping builds in the same checkout.
 
 ## Local admin and published catalogue
@@ -45,7 +45,7 @@
 - Desktop publisher tests (`npm test` in `desktop-admin`) pass 8/8.
 - Rust backend unit tests (`cargo test --manifest-path src-tauri\Cargo.toml`) pass 13/13.
 - Windows NSIS installer build: `desktop-admin/src-tauri/target/release/bundle/nsis/DIOC Local Administration_0.1.0_x64-setup.exe`.
-- Public-site route smoke checks: homepage and `/local-admin` return 200, `/admin` redirects to `/local-admin`, and legacy admin APIs return 410.
+- Public-site route smoke checks: all storefront routes including prerendered about, FAQ, size guide, policy and journal article pages return 200 on the deployed Worker; `/privacy` redirects to `/policies/privacy`, `/admin` redirects to `/local-admin`, legacy admin APIs return 410, and `/api/catalog` reports the published snapshot version.
 - Browser layout smoke checks for the admin save-action row at desktop, tablet and mobile widths.
 
 ## UI architecture

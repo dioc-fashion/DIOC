@@ -45,11 +45,11 @@ cargo test --manifest-path src-tauri\Cargo.toml
 This storefront uses dynamic Next.js rendering, so deploy it as a Worker with OpenNext rather than as a static Cloudflare Pages site.
 
 1. Connect the GitHub repository to **Workers Builds** and select the `main` branch.
-2. Set the project root to `/`, build command to `npm run cf:build`, and deploy command to `npx wrangler deploy`.
+2. Set the project root to `/`, build command to `npm run cf:build`, and deploy command to `npx opennextjs-cloudflare deploy`. The deploy command populates the Workers static-assets cache used by prerendered pages before running `wrangler deploy`.
 3. Configure `NEXT_PUBLIC_SITE_URL` and, if desired, `NEXT_PUBLIC_SUPPORT_EMAIL` as Cloudflare build variables. No server secrets or Supabase credentials are required for the published snapshot workflow.
 4. The production storefront is available at `https://dioc-storefront.dominicnjoroge079.workers.dev`.
 
-`npm run cf:preview` runs the built Worker locally. `npm run cf:deploy` builds and deploys directly from an authenticated local terminal. Never commit `.env.local`, `.dev.vars`, API tokens, or service-role credentials.
+`npm run cf:preview` runs the built Worker locally. `npm run cf:deploy` builds, populates the static-assets cache and deploys directly from an authenticated local terminal. Never commit `.env.local`, `.dev.vars`, API tokens, or service-role credentials.
 
 See [DEVELOPMENT.md](./DEVELOPMENT.md) for project status and [ADMIN_PORTAL_SETUP.md](./ADMIN_PORTAL_SETUP.md) for desktop administration and catalogue publishing.
 
