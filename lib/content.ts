@@ -1,3 +1,5 @@
+import { siteConfig } from './config';
+
 export type ContentSection = {
   heading: string;
   paragraphs?: string[];
@@ -188,7 +190,7 @@ export const policies: Record<string, Policy> = {
       {
         heading: 'Contact',
         paragraphs: [
-          'Questions about these terms can be sent to our team on WhatsApp or by calling +254 753 672 051.',
+          `Questions about these terms can be sent to our team on WhatsApp, by email at ${siteConfig.supportEmail}, or by calling ${siteConfig.phoneDisplay}.`,
         ],
       },
     ],
@@ -203,7 +205,7 @@ export const policies: Record<string, Policy> = {
       {
         heading: 'Who we are',
         paragraphs: [
-          'DIOC is a fashion retail business in Kenya. For the purposes of the Kenya Data Protection Act, 2019, DIOC is the data controller for the personal information described in this policy. You can reach us on WhatsApp or call +254 753 672 051.',
+          `DIOC is a fashion retail business in Kenya. For the purposes of the Kenya Data Protection Act, 2019, DIOC is the data controller for the personal information described in this policy. You can reach us on WhatsApp, call ${siteConfig.phoneDisplay}, or email ${siteConfig.supportEmail}.`,
         ],
       },
       {
@@ -248,7 +250,7 @@ export const policies: Record<string, Policy> = {
         heading: 'Your rights',
         paragraphs: [
           'Under the Data Protection Act, 2019 you may have the right to access the personal information we hold about you, request correction or deletion, object to certain processing, request portability, withdraw consent, and complain to the Office of the Data Protection Commissioner in Kenya.',
-          'To exercise any of these rights, contact us on WhatsApp or call +254 753 672 051. We may need to verify your identity before acting on a request.',
+          `To exercise any of these rights, contact us on WhatsApp, call ${siteConfig.phoneDisplay}, or email ${siteConfig.supportEmail}. We may need to verify your identity before acting on a request.`,
         ],
       },
       {

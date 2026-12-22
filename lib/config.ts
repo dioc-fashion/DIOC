@@ -1,6 +1,6 @@
 export const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://dioc-storefront.dominicnjoroge079.workers.dev';
 
-const supportEmail = process.env.NEXT_PUBLIC_SUPPORT_EMAIL?.trim() || '';
+const supportEmail = process.env.NEXT_PUBLIC_SUPPORT_EMAIL?.trim() || 'dominicnjoroge079@gmail.com';
 
 export const siteConfig = {
   name: 'DIOC',

@@ -12,7 +12,7 @@ Copy-Item .env.example .env.local
 npm run dev
 ```
 
-Set `NEXT_PUBLIC_SITE_URL` for canonical links and metadata. Optionally set `NEXT_PUBLIC_SUPPORT_EMAIL` to show an email option on the contact page; when it is blank, enquiries are routed through WhatsApp. Never commit local environment files.
+Set `NEXT_PUBLIC_SITE_URL` for canonical links and metadata. The support email defaults to `dominicnjoroge079@gmail.com` and can be overridden with `NEXT_PUBLIC_SUPPORT_EMAIL`; enquiries can be sent by WhatsApp or email. Never commit local environment files.
 
 ## Website catalogue publishing
 
@@ -22,7 +22,7 @@ The desktop administration app stores catalogue records and photos locally. Conf
 
 - Bags and wishlists are guest features stored privately in the browser on the customer's device.
 - Orders are completed as a WhatsApp conversation with the DIOC team. The website does not collect card details or initiate mobile-money payments.
-- The contact form hands the enquiry to WhatsApp, or to email when `NEXT_PUBLIC_SUPPORT_EMAIL` is configured.
+- The contact form hands the enquiry to WhatsApp or email (`dominicnjoroge079@gmail.com` by default).
 - About, FAQ, size guide, journal articles and policy pages are complete and linked from the footer.
 
 ## Validation
@@ -46,7 +46,7 @@ This storefront uses dynamic Next.js rendering, so deploy it as a Worker with Op
 
 1. Connect the GitHub repository to **Workers Builds** and select the `main` branch.
 2. Set the project root to `/`, build command to `npm run cf:build`, and deploy command to `npx opennextjs-cloudflare deploy`. The deploy command populates the Workers static-assets cache used by prerendered pages before running `wrangler deploy`.
-3. Configure `NEXT_PUBLIC_SITE_URL` and, if desired, `NEXT_PUBLIC_SUPPORT_EMAIL` as Cloudflare build variables. No server secrets or Supabase credentials are required for the published snapshot workflow.
+3. Configure `NEXT_PUBLIC_SITE_URL` as a Cloudflare build variable. The support email defaults to `dominicnjoroge079@gmail.com`; set `NEXT_PUBLIC_SUPPORT_EMAIL` as a build variable only if it changes. No server secrets or Supabase credentials are required for the published snapshot workflow.
 4. The production storefront is available at `https://dioc-storefront.dominicnjoroge079.workers.dev`.
 
 `npm run cf:preview` runs the built Worker locally. `npm run cf:deploy` builds, populates the static-assets cache and deploys directly from an authenticated local terminal. Never commit `.env.local`, `.dev.vars`, API tokens, or service-role credentials.
