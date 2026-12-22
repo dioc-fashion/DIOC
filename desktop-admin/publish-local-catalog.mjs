@@ -1,5 +1,5 @@
-﻿import { createHash } from 'node:crypto';
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { createHash } from 'node:crypto';
+import { mkdir, readFile, writeFile, rename, unlink, copyFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -16,6 +16,8 @@ const MIME_EXTENSIONS = new Map([
 
 const scriptDirectory = path.dirname(fileURLToPath(import.meta.url));
 const websiteRoot = path.resolve(scriptDirectory, '..');
+const publicationLockPath = path.join(websiteRoot, 'lib', '.published-catalog.lock');
+let publicationLockAcquired = false;
 
 function fail(message) {
   throw new Error(message);
@@ -145,8 +147,30 @@ async function main() {
     fail('Unsupported catalogue export format or product count.');
   }
 
+  const generatedAt = typeof catalogExport.generated_at === 'string' && Number.isFinite(Date.parse(catalogExport.generated_at))
+    ? catalogExport.generated_at
+    : new Date().toISOString();
+  await mkdir(path.join(websiteRoot, 'lib'), { recursive: true });
+  try {
+    await writeFile(publicationLockPath, `${process.pid}\n`, { flag: 'wx' });
+    publicationLockAcquired = true;
+  } catch (error) {
+    if (error.code === 'EEXIST') fail('Another catalogue publication is in progress.');
+    throw error;
+  }
+  try {
+    const currentManifest = JSON.parse(await readFile(path.join(websiteRoot, 'lib', 'published-catalog.manifest.json'), 'utf8').catch(() => 'null'));
+    if (currentManifest?.generatedAt && Date.parse(currentManifest.generatedAt) >= Date.parse(generatedAt)) {
+      fail('This catalogue export is older than or equal to the current publication. Refresh the export and retry.');
+    }
+  } catch (error) {
+    if (error instanceof SyntaxError) fail('The existing catalogue manifest is invalid; publication stopped to protect the current catalogue.');
+    throw error;
+  }
+
   const productIds = new Set();
   const published = [];
+  const stagedImages = new Map();
   const imageDirectory = path.join(websiteRoot, 'public', 'catalog-images');
   await mkdir(imageDirectory, { recursive: true });
 
@@ -166,7 +190,7 @@ async function main() {
       const bytes = imageBytes(image, product.name || 'Product');
       const extension = MIME_EXTENSIONS.get(image.mime_type);
       const fileName = `${digest(product.id).slice(0, 20)}-${index + 1}-${digest(bytes).slice(0, 12)}.${extension}`;
-      await writeFile(path.join(imageDirectory, fileName), bytes);
+      stagedImages.set(fileName, bytes);
       imagePaths.push(`/catalog-images/${fileName}`);
     }
     published.push(mapProduct(product, imagePaths));
@@ -175,8 +199,62 @@ async function main() {
 
   published.sort((a, b) => Date.parse(b.createdAt ?? '') - Date.parse(a.createdAt ?? '') || b.id.localeCompare(a.id));
   const output = `import type { Product } from './catalog';\n\nexport const publishedCatalog: Product[] = ${JSON.stringify(published, null, 2)};\n`;
-  await writeFile(path.join(websiteRoot, 'lib', 'published-catalog.ts'), output, 'utf8');
-
+  const jsonOutput = JSON.stringify(published, null, 2) + '\n';
+  const catalogueVersion = digest(Buffer.from(jsonOutput, 'utf8'));
+  const manifestOutput = JSON.stringify({
+    version: catalogueVersion,
+    publishedAt: generatedAt,
+    generatedAt,
+    productCount: published.length,
+    productIds: published.map((product) => product.id).sort(),
+  }, null, 2) + '\n';
+  const libDirectory = path.join(websiteRoot, 'lib');
+  await mkdir(imageDirectory, { recursive: true });
+  await mkdir(libDirectory, { recursive: true });
+  const token = `${process.pid}-${Date.now()}`;
+  const staged = [];
+  const newlyInstalledImages = [];
+  const replacements = [
+    [path.join(libDirectory, 'published-catalog.json'), jsonOutput],
+    [path.join(libDirectory, 'published-catalog.ts'), output],
+    [path.join(libDirectory, 'published-catalog.manifest.json'), manifestOutput],
+  ];
+  const backups = [];
+  const replacementsDone = [];
+  const targetsWithoutBackup = [];
+  try {
+    for (const [name, bytes] of stagedImages) {
+      const target = path.join(imageDirectory, name);
+      const temp = `${target}.${token}.tmp`;
+      await writeFile(temp, bytes, { flag: 'wx' });
+      staged.push([temp, target]);
+    }
+    for (const [temp, target] of staged) {
+      try { await readFile(target); }
+      catch (error) { if (error.code === 'ENOENT') newlyInstalledImages.push(target); else throw error; }
+      await rename(temp, target);
+    }
+    for (const [target, contents] of replacements) {
+      const temp = `${target}.${token}.tmp`;
+      const backup = `${target}.${token}.bak`;
+      await writeFile(temp, contents, { flag: 'wx' });
+      try { await copyFile(target, backup); backups.push([backup, target]); }
+      catch (error) {
+        if (error.code !== 'ENOENT') throw error;
+        targetsWithoutBackup.push(target);
+      }
+      replacementsDone.push([temp, target]);
+    }
+    for (const [temp, target] of replacementsDone) await rename(temp, target);
+    for (const [backup] of backups) await unlink(backup).catch(() => {});
+  } catch (error) {
+    for (const [backup, target] of backups.reverse()) await rename(backup, target).catch(() => {});
+    for (const target of targetsWithoutBackup) await unlink(target).catch(() => {});
+    for (const [temp] of replacementsDone) await unlink(temp).catch(() => {});
+    for (const [temp] of staged) await unlink(temp).catch(() => {});
+    for (const target of newlyInstalledImages) await unlink(target).catch(() => {});
+    throw error;
+  }
   console.log(`Prepared ${published.length} published product(s) for the public site.`);
   console.log('Review lib/published-catalog.ts and public/catalog-images, then deploy the website.');
 }
@@ -184,5 +262,7 @@ async function main() {
 main().catch((error) => {
   console.error(error instanceof Error ? error.message : String(error));
   process.exitCode = 1;
+}).finally(async () => {
+  if (publicationLockAcquired) await unlink(publicationLockPath).catch(() => {});
 });
 

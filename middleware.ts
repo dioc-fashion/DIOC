@@ -6,13 +6,14 @@ export function middleware(request: NextRequest) {
   if (pathname === '/api/admin' || pathname.startsWith('/api/admin/')) {
     return NextResponse.json({ error: 'The cloud admin API has been retired. Use DIOC Local Administration.' }, { status: 410 });
   }
-  if (hostname === 'admin.dioc.eu.org' || hostname === 'admin.dioc.co.ke') {
-    return NextResponse.redirect(new URL('/local-admin', 'https://dioc.eu.org'));
-  }
   if (pathname === '/admin' || pathname.startsWith('/admin/')) {
     return NextResponse.redirect(new URL('/local-admin', request.url));
   }
-  return NextResponse.next();
+  const response = NextResponse.next();
+  if (pathname === '/api/catalog') {
+    response.headers.set('Cache-Control', 'no-store, no-cache, must-revalidate');
+  }
+  return response;
 }
 
 export const config = {
