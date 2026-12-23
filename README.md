@@ -31,7 +31,9 @@ Local data is stored under `%APPDATA%\DIOC\Studio\` by default, or in the folder
 
 ## Website catalogue publishing
 
-The administration studio stores catalogue records and photos locally. In **Settings → Website repository**, choose a clean Git checkout of this website repository and enable automatic publishing if desired. The admin exports its local catalogue, runs `admin/publish-local-catalog.mjs`, updates `lib/published-catalog.json`, `lib/published-catalog.ts`, `lib/published-catalog.manifest.json` and `public/catalog-images`, then commits only those generated paths and pushes the current branch. Cloudflare Workers Builds deploys the new snapshot.
+The administration studio stores catalogue records and photos locally. In **Settings → Website repository**, choose a clean Git checkout of this website repository; when the production clone `DIOC-cloudflare-deploy` sits next to this project the admin detects it automatically (override with `DIOC_ADMIN_WEBSITE_REPO`). The public storefront URL defaults to `https://dioc-storefront.dominicnjoroge079.workers.dev` and can be changed in Settings.
+
+On **Publish & deploy to Cloudflare**, the admin exports its local catalogue, runs `admin/publish-local-catalog.mjs`, updates `lib/published-catalog.json`, `lib/published-catalog.ts`, `lib/published-catalog.manifest.json` and `public/catalog-images`, commits only those generated paths, pushes the current branch and then runs `npm run cf:deploy` in the checkout to build and deploy the storefront to Cloudflare Workers. The administering PC needs an authenticated `npx wrangler login`. Automatic publishing after each product/stock change is optional and runs the same full deploy (a few minutes per change).
 
 The storefront validates the published JSON against the manifest's SHA-256 version and product IDs before serving it. Draft and archived products stay local. See [ADMIN_PORTAL_SETUP.md](./ADMIN_PORTAL_SETUP.md) for the publishing requirements and retry workflow.
 

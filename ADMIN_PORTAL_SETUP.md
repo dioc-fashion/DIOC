@@ -65,10 +65,14 @@ The old desktop app data directory (`%APPDATA%\ke.co.dioc.local-admin\DIOC\`) is
 
 ## Publishing to the storefront
 
+The public storefront for this project is `https://dioc-storefront.dominicnjoroge079.workers.dev`.
+
 1. Open **Settings**.
-2. Set **Website repository path** to a clean checkout of this website repository (for example `C:\Users\YOU\dioc-website`). It must contain `admin/publish-local-catalog.mjs`, have an initial commit, an `origin` remote and working Git push authentication.
-3. Enable **Automatically publish after product, stock or archive changes** if desired, then save.
-4. Use **Publishing** to run **Prepare snapshot only** or **Publish to storefront** manually.
+2. **Website repository path** defaults to the production clone `DIOC-cloudflare-deploy` next to this project when it exists (override with `DIOC_ADMIN_WEBSITE_REPO`). You can also set it to any clean checkout of this website repository (for example `C:\Users\YOU\dioc-website`). It must contain `admin/publish-local-catalog.mjs`, have an initial commit, an `origin` remote and working Git push authentication.
+3. Check **Public storefront URL** (default `https://dioc-storefront.dominicnjoroge079.workers.dev`).
+4. Enable **Automatically publish and deploy after product, stock or archive changes** if desired, then save.
+5. Make sure this PC is signed in to Cloudflare for Wrangler: run `npx wrangler login` once in a terminal if needed.
+6. Use **Publishing** to run **Prepare snapshot only** or **Publish & deploy to Cloudflare** manually. The Publishing desk shows the live storefront link and requires Wrangler authentication on this PC.
 
 Publishing exports the catalogue, runs `admin/publish-local-catalog.mjs` in the configured checkout, updates:
 
@@ -77,9 +81,9 @@ Publishing exports the catalogue, runs `admin/publish-local-catalog.mjs` in the 
 - `lib/published-catalog.manifest.json`
 - `public/catalog-images\`
 
-For a full publish, only those generated paths are committed and the current branch is pushed. Cloudflare Workers Builds then deploys the snapshot using `npm run cf:build` and `npx opennextjs-cloudflare deploy`.
+For a full publish, only those generated paths are committed and the current branch is pushed, and then the admin runs `npm run cf:deploy` in that checkout. `cf:deploy` performs the OpenNext build (`opennextjs-cloudflare build`), populates the Workers static-assets cache and deploys the Worker with Wrangler (`opennextjs-cloudflare deploy`), so the live site updates immediately without relying on a Workers Builds hook. Transient Wrangler authentication errors are retried once; if the error persists, run `npx wrangler login` and retry.
 
-If publishing fails, the local product edit remains saved and the failure is recorded in the publishing history. Fix the repository issue and use **Publish to storefront** to retry. The admin never stores Cloudflare or GitHub tokens; Git credentials stay in the system Git configuration.
+If publishing fails, the local product edit remains saved and the failure is recorded in the publishing history. If the snapshot was already pushed but the Cloudflare deployment failed, choose **Publish & deploy to Cloudflare** again to retry the deployment. The admin never stores Cloudflare or GitHub tokens; Git and Wrangler credentials stay in the system configuration.
 
 ## Import and export
 

@@ -44,6 +44,7 @@ export type Settings = {
   lowStockThreshold: number;
   lockTimeoutMinutes: number;
   websiteRepository: string;
+  storefrontUrl: string;
   autoPublish: boolean;
 };
 
@@ -61,7 +62,8 @@ export type PublishingJob = {
   websiteRoot: string;
   status: string;
   message: string;
-  commitHash?: string;
+  commitHash?: string | null;
+  cloudflareVersionId?: string | null;
   createdAt: string;
 };
 

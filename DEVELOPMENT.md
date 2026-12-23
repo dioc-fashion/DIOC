@@ -30,7 +30,7 @@
 - The production storefront URL is `https://dioc-storefront.dominicnjoroge079.workers.dev`. Manage the business in the local browser studio under `admin`; it is never deployed with the storefront.
 - The admin stores its catalogue, activity log and images under `%APPDATA%\DIOC\Studio\` by default. Override this with `DIOC_ADMIN_DATA_DIR` for a separate workspace or tests.
 - The storefront serves the published static catalogue snapshot (`lib/published-catalog.json` checked against `lib/published-catalog.manifest.json`) and local images under `public/catalog-images`.
-- In the admin's **Settings**, configure a clean website Git checkout and enable automatic publishing if desired. Product saves, archive actions and stock adjustments then regenerate the snapshot, commit only the generated catalogue paths and push the current branch; Cloudflare Workers Builds deploys it. The **Publishing** desk also supports manual prepare/push, JSON export and JSON import.
+- In the admin's **Settings**, configure a clean website Git checkout (auto-detected from the sibling `DIOC-cloudflare-deploy` clone, or `DIOC_ADMIN_WEBSITE_REPO`) and enable automatic publishing if desired. Product saves, archive actions and stock adjustments can then regenerate the snapshot, commit only the generated catalogue paths, push the current branch and run `npm run cf:deploy` in the checkout to build and deploy the live Worker directly via Cloudflare (requires an authenticated Wrangler login on the admin PC). The **Publishing** desk shows the live storefront URL and supports manual prepare, publish & deploy, JSON export and JSON import.
 - The admin creates encrypted backups with a user-supplied passphrase. Backups include catalogue data and images; the passphrase is never stored.
 - See [ADMIN_PORTAL_SETUP.md](./ADMIN_PORTAL_SETUP.md) for setup, publishing requirements, backups and recovery.
 
@@ -45,7 +45,7 @@
 ## Testing performed
 - Root storefront production build (`npm run build`) succeeds with all routes compiled.
 - Admin frontend production build (`npm run admin:build`) succeeds.
-- Admin backend tests (`npm run admin:test`) pass 7/7: credentials/recovery, product CRUD and images, stock adjustments, SKU/sale validation, export/import, encrypted backup/restore, and prepare/push publishing to a temporary Git repository.
+- Admin backend tests (`npm run admin:test`) pass 7/7: credentials/recovery, product CRUD and images, stock adjustments, SKU/sale validation, export/import, encrypted backup/restore, and prepare/push publishing + Cloudflare deploy invocation against a temporary Git repository.
 - Admin HTTP smoke checks: setup, login cookie, product creation, dashboard, export and logout.
 - Public-site route smoke checks: all storefront routes including prerendered about, FAQ, size guide, policy and journal article pages return 200 on the deployed Worker; `/privacy` redirects to `/policies/privacy`, and `/api/catalog` reports the published snapshot version.
 

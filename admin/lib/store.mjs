@@ -12,6 +12,7 @@ import { existsSync } from 'node:fs';
 import { promises as fs } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
 const MAX_IMAGES_PER_PRODUCT = 12;
@@ -28,11 +29,31 @@ const ALLOWED_GENERATED_PATHS = [
   'lib/published-catalog.manifest.json',
   'public/catalog-images',
 ];
+const adminRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const projectRoot = path.resolve(adminRoot, '..');
+const DEFAULT_STOREFRONT_URL = 'https://dioc-storefront.dominicnjoroge079.workers.dev';
 
 export function defaultDataDir() {
   if (process.env.DIOC_ADMIN_DATA_DIR) return path.resolve(process.env.DIOC_ADMIN_DATA_DIR);
   const base = process.env.APPDATA || path.join(os.homedir(), '.config');
   return path.join(base, 'DIOC', 'Studio');
+}
+
+function detectWebsiteRepository() {
+  if (process.env.DIOC_ADMIN_WEBSITE_REPO) return path.resolve(process.env.DIOC_ADMIN_WEBSITE_REPO);
+  const candidate = path.join(projectRoot, 'DIOC-cloudflare-deploy');
+  if (
+    existsSync(path.join(candidate, '.git'))
+    && existsSync(path.join(candidate, 'admin', 'publish-local-catalog.mjs'))
+    && existsSync(path.join(candidate, 'package.json'))
+  ) {
+    return candidate;
+  }
+  return '';
+}
+
+function defaultStorefrontUrl() {
+  return process.env.DIOC_ADMIN_STOREFRONT_URL || DEFAULT_STOREFRONT_URL;
 }
 
 function nowIso() {
@@ -85,7 +106,8 @@ function createDefaultStore() {
       currency: 'KES',
       lowStockThreshold: 3,
       lockTimeoutMinutes: 15,
-      websiteRepository: '',
+      websiteRepository: detectWebsiteRepository(),
+      storefrontUrl: defaultStorefrontUrl(),
       autoPublish: false,
     },
     products: [],
@@ -134,12 +156,13 @@ function assertPlainFileName(name) {
 }
 
 export class AdminStore {
-  constructor(dataDir = defaultDataDir()) {
+  constructor(dataDir = defaultDataDir(), options = {}) {
     this.dataDir = path.resolve(dataDir);
     this.storePath = path.join(this.dataDir, 'store.json');
     this.uploadsDir = path.join(this.dataDir, 'uploads');
     this.exportsDir = path.join(this.dataDir, 'exports');
     this.backupsDir = path.join(this.dataDir, 'backups');
+    this.deployToCloudflareImpl = typeof options.deployToCloudflare === 'function' ? options.deployToCloudflare : null;
     this.data = createDefaultStore();
     this.initialized = false;
   }
@@ -152,8 +175,22 @@ export class AdminStore {
     try {
       const raw = await fs.readFile(this.storePath, 'utf8');
       const parsed = JSON.parse(raw);
-      this.data = { ...createDefaultStore(), ...parsed };
-      this.data.settings = { ...createDefaultStore().settings, ...(parsed.settings || {}) };
+      const defaults = createDefaultStore();
+      this.data = { ...defaults, ...parsed };
+      this.data.settings = { ...defaults.settings, ...(parsed.settings || {}) };
+      let settingsUpgraded = false;
+      if (!this.data.settings.websiteRepository) {
+        const detected = detectWebsiteRepository();
+        if (detected) {
+          this.data.settings.websiteRepository = detected;
+          settingsUpgraded = true;
+        }
+      }
+      if (!this.data.settings.storefrontUrl) {
+        this.data.settings.storefrontUrl = defaultStorefrontUrl();
+        settingsUpgraded = true;
+      }
+      if (settingsUpgraded) await this.save();
       for (const key of ['products', 'inventoryLog', 'activityLog', 'publishingJobs']) {
         if (!Array.isArray(this.data[key])) this.data[key] = [];
       }
@@ -257,8 +294,8 @@ export class AdminStore {
   }
 
   getPublicSettings() {
-    const { storeName, storePhone, storeEmail, currency, lowStockThreshold, lockTimeoutMinutes, websiteRepository, autoPublish } = this.data.settings;
-    return { storeName, storePhone, storeEmail, currency, lowStockThreshold, lockTimeoutMinutes, websiteRepository, autoPublish };
+    const { storeName, storePhone, storeEmail, currency, lowStockThreshold, lockTimeoutMinutes, websiteRepository, storefrontUrl, autoPublish } = this.data.settings;
+    return { storeName, storePhone, storeEmail, currency, lowStockThreshold, lockTimeoutMinutes, websiteRepository, storefrontUrl, autoPublish };
   }
 
   async updateSettings(patch = {}) {
@@ -282,6 +319,11 @@ export class AdminStore {
       next.lockTimeoutMinutes = value;
     }
     if (patch.websiteRepository !== undefined) next.websiteRepository = String(patch.websiteRepository).trim().slice(0, 500);
+    if (patch.storefrontUrl !== undefined) {
+      const value = String(patch.storefrontUrl).trim();
+      if (value && !/^https?:\/\//i.test(value)) throw new Error('The public storefront URL must start with http:// or https://.');
+      next.storefrontUrl = value.slice(0, 500);
+    }
     if (patch.autoPublish !== undefined) next.autoPublish = Boolean(patch.autoPublish);
     this.data.settings = next;
     this.log('Settings updated', 'settings', { keys: Object.keys(patch) });
@@ -626,6 +668,38 @@ export class AdminStore {
     return { resolved, scriptPath };
   }
 
+  async deployStorefront(resolved) {
+    if (this.deployToCloudflareImpl) {
+      return this.deployToCloudflareImpl(resolved, this.data.settings.storefrontUrl);
+    }
+    const npmCommand = process.platform === 'win32' ? 'npm.cmd' : 'npm';
+    let lastMessage = '';
+    for (let attempt = 1; attempt <= 2; attempt += 1) {
+      try {
+        const result = await runFile(npmCommand, ['run', 'cf:deploy'], {
+          cwd: resolved,
+          shell: process.platform === 'win32',
+          timeout: 30 * 60 * 1000,
+        });
+        const output = `${result.stdout || ''}\n${result.stderr || ''}`;
+        const versionMatch = /Current Version ID:\s*([0-9a-f-]+)/i.exec(output);
+        const versionId = versionMatch ? versionMatch[1] : null;
+        return {
+          versionId,
+          message: versionId ? `Deployed to Cloudflare (version ${versionId}).` : 'Deployed to Cloudflare.',
+        };
+      } catch (error) {
+        const output = `${error.stdout || ''}\n${error.stderr || ''}`.trim();
+        lastMessage = output || (error instanceof Error ? error.message : String(error));
+        const authIssue = /Authentication error|code:\s*10000/i.test(lastMessage);
+        if (attempt < 2 && authIssue) continue;
+        const hint = authIssue ? ' Cloudflare authentication failed — run "npx wrangler login" in a terminal, then retry.' : '';
+        throw new Error(`Cloudflare deployment failed.${hint} ${lastMessage.slice(-600)}`.trim());
+      }
+    }
+    throw new Error(`Cloudflare deployment failed. ${lastMessage.slice(-600)}`.trim());
+  }
+
   async publishCatalogue(mode = 'prepare') {
     const repo = this.data.settings.websiteRepository;
     let jobBase = { mode, websiteRoot: repo || '' };
@@ -633,12 +707,13 @@ export class AdminStore {
       const { resolved, scriptPath } = await this.assertRepositoryReady(repo);
       const { exportPath, catalogExport } = await this.exportCatalogueToFile();
       await runFile(process.execPath, [scriptPath, exportPath], { cwd: resolved });
+      const publishedCount = catalogExport.products.filter((product) => product.status === 'published').length;
       if (mode === 'prepare') {
         const job = {
           ...jobBase,
           websiteRoot: resolved,
           status: 'prepared',
-          message: `Prepared ${catalogExport.products.filter((product) => product.status === 'published').length} published product(s). Review the snapshot, then publish to the storefront.`,
+          message: `Prepared ${publishedCount} published product(s). Review the snapshot, then publish to the storefront.`,
         };
         this.recordPublishingJob(job);
         await this.save();
@@ -658,33 +733,30 @@ export class AdminStore {
       } catch (error) {
         if (error.code !== 1) throw error;
       }
-      if (!hasChanges) {
-        const job = {
-          ...jobBase,
-          websiteRoot: resolved,
-          status: 'published',
-          message: 'The catalogue snapshot is already up to date. Nothing needed to be pushed.',
-        };
-        this.recordPublishingJob(job);
-        await this.save();
-        return { job, exportPath };
+      let commitHash = null;
+      if (hasChanges) {
+        await runFile('git', ['-C', resolved, 'commit', '-m', 'Publish DIOC catalogue snapshot']);
+        const commit = await runFile('git', ['-C', resolved, 'rev-parse', 'HEAD']);
+        commitHash = commit.stdout.trim();
+        try {
+          await runFile('git', ['-C', resolved, 'push']);
+        } catch {
+          await runFile('git', ['-C', resolved, 'push', '-u', 'origin', 'HEAD']);
+        }
       }
-      await runFile('git', ['-C', resolved, 'commit', '-m', 'Publish DIOC catalogue snapshot']);
-      const commit = await runFile('git', ['-C', resolved, 'rev-parse', 'HEAD']);
-      try {
-        await runFile('git', ['-C', resolved, 'push']);
-      } catch {
-        await runFile('git', ['-C', resolved, 'push', '-u', 'origin', 'HEAD']);
-      }
+      const deploy = await this.deployStorefront(resolved);
       const job = {
         ...jobBase,
         websiteRoot: resolved,
         status: 'published',
-        commitHash: commit.stdout.trim(),
-        message: `Published ${catalogExport.products.filter((product) => product.status === 'published').length} product(s) and pushed to the storefront branch.`,
+        commitHash,
+        cloudflareVersionId: deploy.versionId || null,
+        message: hasChanges
+          ? `Published ${publishedCount} product(s), pushed the snapshot and deployed the storefront. ${deploy.message}`
+          : `The catalogue snapshot is already up to date. ${deploy.message}`,
       };
       this.recordPublishingJob(job);
-      this.log('Catalogue published', 'publishing', { commitHash: job.commitHash, websiteRoot: resolved });
+      this.log('Catalogue published', 'publishing', { commitHash, websiteRoot: resolved, cloudflareVersionId: job.cloudflareVersionId });
       await this.save();
       return { job, exportPath };
     } catch (error) {

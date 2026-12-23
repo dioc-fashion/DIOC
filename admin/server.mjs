@@ -314,6 +314,7 @@ async function handleApi(request, response, url) {
     sendJson(response, 200, {
       settings: {
         websiteRepository: store.data.settings.websiteRepository,
+        storefrontUrl: store.data.settings.storefrontUrl,
         autoPublish: store.data.settings.autoPublish,
       },
       jobs: store.listPublishingJobs(),

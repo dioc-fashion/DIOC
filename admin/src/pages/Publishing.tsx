@@ -1,11 +1,11 @@
 import { ChangeEvent, useEffect, useState } from 'react';
-import { Download, FileUp, GitBranch, RefreshCw, Send, UploadCloud } from 'lucide-react';
+import { Download, ExternalLink, FileUp, GitBranch, Globe, RefreshCw, Send, UploadCloud } from 'lucide-react';
 import { api, formatDate } from '../api';
 import type { PublishingJob } from '../types';
 
 type Props = { onOpenSettings: () => void };
 type PublishingData = {
-  settings: { websiteRepository: string; autoPublish: boolean };
+  settings: { websiteRepository: string; storefrontUrl: string; autoPublish: boolean };
   jobs: PublishingJob[];
 };
 
@@ -71,6 +71,7 @@ export function Publishing({ onOpenSettings }: Props) {
   if (!data && !error) return <div className="loading-panel">Loading publishing desk…</div>;
 
   const repo = data?.settings.websiteRepository || '';
+  const storefrontUrl = data?.settings.storefrontUrl || '';
 
   return (
     <div className="page-stack">
@@ -78,7 +79,7 @@ export function Publishing({ onOpenSettings }: Props) {
         <div>
           <p className="eyebrow">Storefront</p>
           <h1>Publishing desk</h1>
-          <p>Prepare the static catalogue snapshot, or commit and push it to the connected storefront repository.</p>
+          <p>Prepare the static catalogue snapshot, or publish it: the snapshot is committed and pushed, then the storefront is built and deployed to Cloudflare Workers automatically.</p>
         </div>
         <button className="secondary" type="button" onClick={() => void load()}><RefreshCw size={15} /> Refresh</button>
       </header>
@@ -96,15 +97,22 @@ export function Publishing({ onOpenSettings }: Props) {
           </div>
           <button className="secondary" type="button" onClick={onOpenSettings}>Change in settings</button>
         </div>
+        {storefrontUrl ? (
+          <div className="publish-live">
+            <Globe size={15} />
+            <span>Live website:</span>
+            <a href={storefrontUrl} target="_blank" rel="noreferrer">{storefrontUrl} <ExternalLink size={12} /></a>
+          </div>
+        ) : null}
         <div className="publish-actions">
           <button className="secondary" type="button" disabled={!repo || Boolean(busy)} onClick={() => void publish('prepare')}>
             <UploadCloud size={16} /> {busy === 'prepare' ? 'Preparing…' : 'Prepare snapshot only'}
           </button>
           <button className="primary" type="button" disabled={!repo || Boolean(busy)} onClick={() => void publish('push')}>
-            <Send size={16} /> {busy === 'push' ? 'Publishing…' : 'Publish to storefront'}
+            <Send size={16} /> {busy === 'push' ? 'Building & deploying… this can take a few minutes' : 'Publish & deploy to Cloudflare'}
           </button>
         </div>
-        <p className="field-hint">The repository must be a clean Git checkout containing <code>admin/publish-local-catalog.mjs</code>. Only generated catalogue files and images are committed. The connected Cloudflare Workers Build deploys the snapshot after a push.</p>
+        <p className="field-hint">The repository must be a clean Git checkout containing <code>admin/publish-local-catalog.mjs</code>. Only generated catalogue files and images are committed. Publishing runs <code>npm run cf:deploy</code> (OpenNext build + Wrangler deploy) in that checkout, so this PC needs an authenticated Wrangler login.</p>
       </section>
 
       <div className="two-column">
@@ -133,7 +141,7 @@ export function Publishing({ onOpenSettings }: Props) {
                 <div>
                   <strong>{job.mode === 'push' ? 'Publish to storefront' : 'Prepare snapshot'}</strong>
                   <p>{job.message}</p>
-                  <small>{formatDate(job.createdAt)}{job.commitHash ? ` · ${job.commitHash.slice(0, 8)}` : ''}</small>
+                  <small>{formatDate(job.createdAt)}{job.commitHash ? ` · ${job.commitHash.slice(0, 8)}` : ''}{job.cloudflareVersionId ? ` · CF ${job.cloudflareVersionId.slice(0, 8)}` : ''}</small>
                 </div>
               </li>
             ))}

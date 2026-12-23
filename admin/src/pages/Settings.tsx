@@ -83,12 +83,15 @@ export function SettingsPage() {
             <label className="field span-2">Website repository path
               <input value={form.websiteRepository} onChange={(event) => update('websiteRepository', event.target.value)} placeholder="C:\path\to\dioc-website-checkout" />
             </label>
+            <label className="field span-2">Public storefront URL
+              <input value={form.storefrontUrl} onChange={(event) => update('storefrontUrl', event.target.value)} placeholder="https://dioc-storefront.dominicnjoroge079.workers.dev" />
+            </label>
             <label className="field check-field span-2">
               <input type="checkbox" checked={form.autoPublish} onChange={(event) => update('autoPublish', event.target.checked)} />
-              Automatically publish after product, stock or archive changes
+              Automatically publish and deploy after product, stock or archive changes (takes a few minutes per change)
             </label>
           </div>
-          <p className="field-hint">The checkout must have a clean working tree, an <code>origin</code> remote and <code>admin/publish-local-catalog.mjs</code>. Git push credentials stay in your system Git configuration — this app never stores Cloudflare or GitHub tokens.</p>
+          <p className="field-hint">The checkout must have a clean working tree, an <code>origin</code> remote and <code>admin/publish-local-catalog.mjs</code>. Publishing pushes the snapshot to Git and runs <code>npm run cf:deploy</code> there, deploying the live storefront to Cloudflare Workers. Git and Wrangler credentials stay in your system configuration — this app never stores Cloudflare or GitHub tokens.</p>
         </section>
 
         <div><button className="primary" type="submit" disabled={saving}><Save size={16} /> {saving ? 'Saving…' : 'Save settings'}</button></div>

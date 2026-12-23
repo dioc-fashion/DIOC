@@ -10,9 +10,12 @@ import { AdminStore } from '../lib/store.mjs';
 const adminRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const tinyPng = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Wl2nWQAAAAASUVORK5CYII=';
 
-async function freshStore() {
+async function freshStore(options = {}) {
   const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'dioc-studio-test-'));
-  const store = new AdminStore(dir);
+  const store = new AdminStore(dir, {
+    deployToCloudflare: async () => ({ versionId: 'test-version', message: 'Deployed to Cloudflare (version test-version).' }),
+    ...options,
+  });
   await store.init();
   await store.setupAdmin('owner', 'correct horse battery');
   return { dir, store };
@@ -130,8 +133,14 @@ test('encrypted backups restore data and reject wrong passphrases', async () => 
   assert.equal(store.getProduct(created.id).name, created.name);
 });
 
-test('prepare and push publish a catalogue snapshot to a clean Git checkout', async () => {
-  const { store } = await freshStore();
+test('prepare and push publish a catalogue snapshot and deploy to Cloudflare', async () => {
+  const deployCalls = [];
+  const { store } = await freshStore({
+    deployToCloudflare: async (repoPath, storefrontUrl) => {
+      deployCalls.push({ repoPath, storefrontUrl });
+      return { versionId: 'abcdef123456', message: 'Deployed to Cloudflare (version abcdef123456).' };
+    },
+  });
   const repo = await fs.mkdtemp(path.join(os.tmpdir(), 'dioc-studio-repo-'));
   const remote = await fs.mkdtemp(path.join(os.tmpdir(), 'dioc-studio-remote-'));
   await fs.mkdir(path.join(repo, 'admin'), { recursive: true });
@@ -152,11 +161,17 @@ test('prepare and push publish a catalogue snapshot to a clean Git checkout', as
   await store.updateSettings({ websiteRepository: repo });
   const prepared = await store.publishCatalogue('prepare');
   assert.equal(prepared.job.status, 'prepared');
+  assert.equal(deployCalls.length, 0);
   const manifest = JSON.parse(await fs.readFile(path.join(repo, 'lib', 'published-catalog.manifest.json'), 'utf8'));
   assert.equal(manifest.productCount, 1);
 
   const pushed = await store.publishCatalogue('push');
   assert.equal(pushed.job.status, 'published');
   assert.match(pushed.job.commitHash, /^[a-f0-9]{40}$/);
+  assert.equal(pushed.job.cloudflareVersionId, 'abcdef123456');
+  assert.match(pushed.job.message, /Deployed to Cloudflare/i);
+  assert.equal(deployCalls.length, 1);
+  assert.equal(deployCalls[0].repoPath, repo);
+  assert.equal(deployCalls[0].storefrontUrl, 'https://dioc-storefront.dominicnjoroge079.workers.dev');
   assert.equal(execFileSync('git', ['status', '--porcelain'], { cwd: repo, encoding: 'utf8' }).trim(), '');
 });
