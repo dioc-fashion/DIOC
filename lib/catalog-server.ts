@@ -62,14 +62,18 @@ function validateSnapshot(productsValue: unknown, manifestValue: unknown): Catal
   return products;
 }
 
+let bundledSnapshot: CatalogSnapshot | null = null;
+
 function getBundledSnapshot(): CatalogSnapshot {
+  if (bundledSnapshot) return bundledSnapshot;
   const products = validateSnapshot(publishedCatalogJson, bundledManifestJson);
   if (!products) throw new Error('Published catalogue failed its version and product ID integrity check.');
-  return {
+  bundledSnapshot = {
     products,
     manifest: bundledManifestJson as CatalogManifest,
     source: 'bundled',
   };
+  return bundledSnapshot;
 }
 
 async function getCatalogKv(): Promise<CatalogKv | null> {

@@ -276,6 +276,16 @@ test('cloud store encrypted backups restore data and clear sessions', async () =
   assert.ok(env.ADMIN_KV.store.has(`media:${created.id}/${created.images[0].fileName}`));
 });
 
+test('cloud restore removes stale media keys that are not in the backup', async () => {
+  const { env, store } = await freshCloudStore();
+  const created = await store.saveProduct(productInput());
+  const backup = await store.createBackup('backup-passphrase');
+  env.ADMIN_KV.store.set(`media:${created.id}/stale-image.png`, new ArrayBuffer(4));
+  await store.restoreBackup(backup.fileName, 'backup-passphrase');
+  assert.equal(env.ADMIN_KV.store.has(`media:${created.id}/stale-image.png`), false);
+  assert.ok(env.ADMIN_KV.store.has(`media:${created.id}/${created.images[0].fileName}`));
+});
+
 test('admin worker serves the SPA, authenticates sessions and publishes the catalogue', async () => {
   const env = createEnv();
   const call = async (path, init = {}) => worker.fetch(new Request(`https://dioc-studio-admin.example.test${path}`, init), env);

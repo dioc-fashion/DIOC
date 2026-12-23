@@ -728,7 +728,7 @@ export class CloudAdminStore {
       throw new Error('The backup contents are invalid.');
     }
     const currentBackups = this.data.backups;
-    await deleteKvPrefix(this.kv, 'media/');
+    await deleteKvPrefix(this.kv, 'media:');
     for (const [productId, productImages] of Object.entries(payload.images || {})) {
       if (!/^[A-Za-z0-9_-]{1,100}$/.test(productId)) continue;
       for (const [imageName, image] of Object.entries(productImages || {})) {
