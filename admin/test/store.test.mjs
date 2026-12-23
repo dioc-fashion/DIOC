@@ -143,9 +143,10 @@ test('prepare and push publish a catalogue snapshot and deploy to Cloudflare', a
   });
   const repo = await fs.mkdtemp(path.join(os.tmpdir(), 'dioc-studio-repo-'));
   const remote = await fs.mkdtemp(path.join(os.tmpdir(), 'dioc-studio-remote-'));
-  await fs.mkdir(path.join(repo, 'admin'), { recursive: true });
+  await fs.mkdir(path.join(repo, 'admin', 'lib'), { recursive: true });
   await fs.mkdir(path.join(repo, 'lib'), { recursive: true });
   await fs.copyFile(path.join(adminRoot, 'publish-local-catalog.mjs'), path.join(repo, 'admin', 'publish-local-catalog.mjs'));
+  await fs.copyFile(path.join(adminRoot, 'lib', 'catalog-publish.mjs'), path.join(repo, 'admin', 'lib', 'catalog-publish.mjs'));
   await fs.writeFile(path.join(repo, 'lib', 'published-catalog.manifest.json'), JSON.stringify({ generatedAt: '2000-01-01T00:00:00.000Z' }), 'utf8');
   await fs.writeFile(path.join(repo, '.gitignore'), 'node_modules/\n', 'utf8');
   execFileSync('git', ['init', '--bare'], { cwd: remote });

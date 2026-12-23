@@ -1,6 +1,6 @@
 # DIOC
 
-DIOC is a Next.js storefront for the DIOC fashion brand. The repository also contains the local administration studio under `admin`, which manages the catalogue and publishes the public snapshot served by the storefront.
+DIOC is a Next.js storefront for the DIOC fashion brand. The repository also contains the DIOC Studio administration app under `admin`, which runs as a Cloudflare-hosted admin Worker (with an optional local mode) to manage the catalogue and publish it to the storefront.
 
 ## Run the website locally
 
@@ -16,7 +16,9 @@ Set `NEXT_PUBLIC_SITE_URL` for canonical links and metadata. The support email d
 
 ## Run the administration studio
 
-The local admin is a browser-based workspace served only on your computer. It uses a local JSON data store and image folder, has no cloud dependencies and does not require Supabase credentials.
+The hosted admin is available at `https://dioc-studio-admin.dominicnjoroge079.workers.dev`. On first visit, create the online administrator account and store the one-time recovery key privately. This online account is separate from any local admin account. The admin uses Cloudflare D1 for state and sessions and KV for product images, backups and the published catalogue; it never stores Cloudflare or GitHub tokens.
+
+For local administration on your computer (Node HTTP server + React/Vite, local JSON data store and image folder):
 
 ```powershell
 Set-Location .\admin
@@ -25,17 +27,18 @@ npm run build
 npm start
 ```
 
-Open `http://127.0.0.1:4173`. The first launch asks you to create an administrator account and shows a one-time recovery key. From the repository root you can also run `npm run admin` to build and start it in one step.
+Open `http://127.0.0.1:4173`. The first launch asks you to create an administrator account and shows a one-time recovery key. From the repository root you can also run `npm run admin` to build and start it in one step. Local data is stored under `%APPDATA%\DIOC\Studio\` by default, or in the folder set by `DIOC_ADMIN_DATA_DIR`.
 
-Local data is stored under `%APPDATA%\DIOC\Studio\` by default, or in the folder set by `DIOC_ADMIN_DATA_DIR`. See [ADMIN_PORTAL_SETUP.md](./ADMIN_PORTAL_SETUP.md) for setup, backups and publishing details.
+See [ADMIN_PORTAL_SETUP.md](./ADMIN_PORTAL_SETUP.md) for security, storage, backups and publishing details.
 
 ## Website catalogue publishing
 
-The administration studio stores catalogue records and photos locally. In **Settings → Website repository**, choose a clean Git checkout of this website repository; when the production clone `DIOC-cloudflare-deploy` sits next to this project the admin detects it automatically (override with `DIOC_ADMIN_WEBSITE_REPO`). The public storefront URL defaults to `https://dioc-storefront.dominicnjoroge079.workers.dev` and can be changed in Settings.
+The public storefront is `https://dioc-storefront.dominicnjoroge079.workers.dev`. There are two supported publishing paths:
 
-On **Publish & deploy to Cloudflare**, the admin exports its local catalogue, runs `admin/publish-local-catalog.mjs`, updates `lib/published-catalog.json`, `lib/published-catalog.ts`, `lib/published-catalog.manifest.json` and `public/catalog-images`, commits only those generated paths, pushes the current branch and then runs `npm run cf:deploy` in the checkout to build and deploy the storefront to Cloudflare Workers. The administering PC needs an authenticated `npx wrangler login`. Automatic publishing after each product/stock change is optional and runs the same full deploy (a few minutes per change).
+- **Online admin (Publishing → Publish to live storefront):** writes product images and the validated catalogue snapshot directly to the shared `dioc-catalog-data` KV namespace (`CATALOG_KV`). No Git push, build or Wrangler login is needed in the browser, and the storefront Worker picks up the new snapshot at runtime (Cloudflare KV usually propagates changes within a minute). Automatic publishing is optional.
+- **Local admin (Publish & deploy to Cloudflare):** in **Settings → Website repository**, choose a clean Git checkout of this website repository; the production clone `DIOC-cloudflare-deploy` is detected automatically when it sits next to the project (override with `DIOC_ADMIN_WEBSITE_REPO`). Publishing exports the catalogue, runs `admin/publish-local-catalog.mjs`, updates `lib/published-catalog.json`, `lib/published-catalog.ts`, `lib/published-catalog.manifest.json` and `public/catalog-images`, commits only those generated paths, pushes the current branch and runs `npm run cf:deploy` in the checkout to build and deploy the storefront. This requires an authenticated `npx wrangler login` on that PC.
 
-The storefront validates the published JSON against the manifest's SHA-256 version and product IDs before serving it. Draft and archived products stay local. See [ADMIN_PORTAL_SETUP.md](./ADMIN_PORTAL_SETUP.md) for the publishing requirements and retry workflow.
+The storefront validates every snapshot against the manifest's SHA-256 version and product IDs. It uses the shared KV catalogue when it is valid and newer than the bundled snapshot, and otherwise falls back to the bundled snapshot. Draft and archived products stay private. See [ADMIN_PORTAL_SETUP.md](./ADMIN_PORTAL_SETUP.md) for publishing requirements and retry workflows.
 
 ## Shopping and client care
 
@@ -58,12 +61,12 @@ This storefront uses dynamic Next.js rendering, so deploy it as a Worker with Op
 
 1. Connect the GitHub repository to **Workers Builds** and select the `main` branch.
 2. Set the project root to `/`, build command to `npm run cf:build`, and deploy command to `npx opennextjs-cloudflare deploy`. The deploy command populates the Workers static-assets cache used by prerendered pages before running `wrangler deploy`.
-3. Configure `NEXT_PUBLIC_SITE_URL` as a Cloudflare build variable. The support email defaults to `dominicnjoroge079@gmail.com`; set `NEXT_PUBLIC_SUPPORT_EMAIL` as a build variable only if it changes. No server secrets or Supabase credentials are required for the published snapshot workflow.
+3. Configure `NEXT_PUBLIC_SITE_URL` as a Cloudflare build variable. The support email defaults to `dominicnjoroge079@gmail.com`; set `NEXT_PUBLIC_SUPPORT_EMAIL` as a build variable only if it changes. The Worker expects the `CATALOG_KV` KV binding (namespace `dioc-catalog-data`) declared in `wrangler.jsonc`; no server secrets or Supabase credentials are required.
 4. The production storefront is available at `https://dioc-storefront.dominicnjoroge079.workers.dev`.
 
-`npm run cf:preview` runs the built Worker locally. `npm run cf:deploy` builds, populates the static-assets cache and deploys directly from an authenticated local terminal. Never commit `.env.local`, `.dev.vars`, API tokens, or service-role credentials.
+`npm run cf:preview` runs the built Worker locally. `npm run cf:deploy` builds, populates the static-assets cache and deploys directly from an authenticated local terminal. The online admin is a separate Worker (`dioc-studio-admin`) configured in `admin/wrangler.jsonc`; from the repository root run `npm run admin:db:init` once to create its D1 tables and `npm run admin:deploy` to build and deploy it. Never commit `.env.local`, `.dev.vars`, API tokens, or service-role credentials.
 
-See [DEVELOPMENT.md](./DEVELOPMENT.md) for project status and [ADMIN_PORTAL_SETUP.md](./ADMIN_PORTAL_SETUP.md) for local administration and catalogue publishing.
+See [DEVELOPMENT.md](./DEVELOPMENT.md) for project status and [ADMIN_PORTAL_SETUP.md](./ADMIN_PORTAL_SETUP.md) for administration and catalogue publishing.
 
 ## Upload this project to GitHub
 

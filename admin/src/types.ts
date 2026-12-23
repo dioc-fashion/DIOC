@@ -64,6 +64,7 @@ export type PublishingJob = {
   message: string;
   commitHash?: string | null;
   cloudflareVersionId?: string | null;
+  catalogVersion?: string | null;
   createdAt: string;
 };
 

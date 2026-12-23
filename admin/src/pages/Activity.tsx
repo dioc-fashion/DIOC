@@ -24,7 +24,7 @@ export function ActivityPage() {
         <div>
           <p className="eyebrow">Audit trail</p>
           <h1>Activity</h1>
-          <p>A local record of catalogue edits, stock changes, publishing and security events.</p>
+          <p>A record of catalogue edits, stock changes, publishing and security events.</p>
         </div>
         <button className="secondary" type="button" onClick={() => void load()}><RefreshCw size={15} /> Refresh</button>
       </header>

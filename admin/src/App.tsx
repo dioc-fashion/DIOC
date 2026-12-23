@@ -59,11 +59,14 @@ export default function App() {
   const [refreshKey, setRefreshKey] = useState(0);
   const [flash, setFlash] = useState('');
   const [bootError, setBootError] = useState('');
+  const [runtime, setRuntime] = useState<'cloud' | 'local'>('local');
+  const cloud = runtime === 'cloud';
 
   async function checkStatus() {
     setBootError('');
     try {
-      const status = await api<{ setupRequired: boolean; authenticated: boolean; username: string | null }>('/api/status');
+      const status = await api<{ setupRequired: boolean; authenticated: boolean; username: string | null; runtime?: 'cloud' | 'local' }>('/api/status');
+      setRuntime(status.runtime === 'cloud' ? 'cloud' : 'local');
       if (status.setupRequired) setAuthState('setup');
       else if (status.authenticated) {
         setUsername(status.username || '');
@@ -95,7 +98,7 @@ export default function App() {
       <main className="boot-screen">
         {bootError ? (
           <>
-            <p className="error-copy" role="alert">Could not open the local workspace: {bootError}</p>
+            <p className="error-copy" role="alert">Could not open the workspace: {bootError}</p>
             <button className="primary" type="button" onClick={() => void checkStatus()}>Retry</button>
           </>
         ) : <p>Opening DIOC Studio…</p>}
@@ -118,7 +121,7 @@ export default function App() {
           <span className="brand-word">DIOC</span>
           <span className="brand-sub">STUDIO</span>
         </div>
-        <p className="sidebar-caption">Local workspace</p>
+        <p className="sidebar-caption">{cloud ? 'Cloud workspace' : 'Local workspace'}</p>
         <nav className="studio-nav" aria-label="Studio navigation">
           {navigation.map(([label, Icon]) => (
             <button
@@ -147,9 +150,9 @@ export default function App() {
           <div>
             <small>{pageTitles[page]}</small>
             <span className="topbar-divider" />
-            <span className="local-pill"><span className="live-dot" /> Saved on this device</span>
+            <span className="local-pill"><span className="live-dot" /> {cloud ? 'Saved in Cloudflare' : 'Saved on this device'}</span>
           </div>
-          <div className="topbar-right"><ShieldCheck size={15} /> Private local session</div>
+          <div className="topbar-right"><ShieldCheck size={15} /> {cloud ? 'Secure admin session' : 'Private local session'}</div>
         </header>
         <main className="studio-workspace">
           {flash && <div className="notice success" role="status">{flash}</div>}
@@ -175,7 +178,7 @@ export default function App() {
             />
           )}
           {page === 'Inventory' && <Inventory refreshKey={refreshKey} />}
-          {page === 'Publishing' && <Publishing onOpenSettings={() => navigate('Settings')} />}
+          {page === 'Publishing' && <Publishing cloud={cloud} onOpenSettings={() => navigate('Settings')} />}
           {page === 'Activity' && <ActivityPage />}
           {page === 'Backups' && (
             <Backups onRestored={() => {
@@ -185,7 +188,7 @@ export default function App() {
               setAuthState('login');
             }} />
           )}
-          {page === 'Settings' && <SettingsPage />}
+          {page === 'Settings' && <SettingsPage cloud={cloud} />}
         </main>
       </div>
     </div>
@@ -239,9 +242,9 @@ function Setup({ onComplete }: { onComplete: () => void }) {
     <main className="auth-screen">
       <section className="auth-card">
         <div className="auth-mark"><LockKeyhole size={20} /></div>
-        <p className="eyebrow">Private workstation setup</p>
+        <p className="eyebrow">Private workspace setup</p>
         <h1>Create your administrator account.</h1>
-        <p>Your catalogue stays on this device. Choose a password only you know.</p>
+        <p>Your catalogue and account are stored securely in your admin workspace. Choose a password only you know.</p>
         <form className="stack-form" onSubmit={createAdministrator}>
           <label className="field">Administrator name
             <input required autoComplete="username" value={username} onChange={(event) => setUsername(event.target.value)} />
@@ -254,9 +257,9 @@ function Setup({ onComplete }: { onComplete: () => void }) {
           </label>
           {error && <p className="error-copy" role="alert">{error}</p>}
           <button className="primary full" type="submit" disabled={busy || !username.trim() || password.length < 12 || password !== confirmation}>
-            {busy ? 'Creating account…' : 'Create local administrator'}
+            {busy ? 'Creating account…' : 'Create administrator'}
           </button>
-          <small className="field-hint">Use at least 12 characters. Passwords are protected with scrypt.</small>
+          <small className="field-hint">Use at least 12 characters. Passwords are protected with strong hashing.</small>
         </form>
       </section>
     </main>
@@ -328,7 +331,7 @@ function Login({ notice, onSuccess }: { notice?: string; onSuccess: (username: s
         <div className="auth-mark"><LockKeyhole size={20} /></div>
         <p className="eyebrow">DIOC Studio · Private access</p>
         <h1>{recovering ? 'Recover your account.' : 'Welcome back.'}</h1>
-        <p>Products, stock and backups are stored locally on this device.</p>
+        <p>Products, stock and backups are protected by your administrator sign-in.</p>
         {notice && <p className="notice success" role="status">{notice}</p>}
         <form className="stack-form" onSubmit={recovering ? recover : signIn}>
           <label className="field">Administrator name

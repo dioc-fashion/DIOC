@@ -47,7 +47,7 @@ export function Backups({ onRestored }: Props) {
 
   async function restore() {
     if (!restoreTarget) return;
-    if (!window.confirm('Restore this backup? Current local products and images will be replaced and you will need to sign in again.')) return;
+    if (!window.confirm('Restore this backup? Current products and images will be replaced and you will need to sign in again.')) return;
     setBusy('restore');
     setError('');
     setNotice('');
@@ -70,7 +70,7 @@ export function Backups({ onRestored }: Props) {
         <div>
           <p className="eyebrow">Safety</p>
           <h1>Backups</h1>
-          <p>Create encrypted local backups and restore the catalogue to a previous point in time.</p>
+          <p>Create encrypted backups and restore the catalogue to a previous point in time.</p>
         </div>
         <button className="secondary" type="button" onClick={() => void load()}><RefreshCw size={15} /> Refresh</button>
       </header>
@@ -94,7 +94,7 @@ export function Backups({ onRestored }: Props) {
           <div className="panel-heading"><div><p className="eyebrow">Restore</p><h2>Choose a backup</h2></div><ArchiveRestore size={18} /></div>
           {restoreTarget ? (
             <div className="stack-form">
-              <p className="panel-copy">Restoring <strong>{restoreTarget}</strong> will replace local data and sign you out.</p>
+              <p className="panel-copy">Restoring <strong>{restoreTarget}</strong> will replace your catalogue data and sign you out.</p>
               <label className="field">Backup passphrase
                 <input type="password" value={restorePassphrase} onChange={(event) => setRestorePassphrase(event.target.value)} placeholder="Enter the backup passphrase" />
               </label>
@@ -108,7 +108,7 @@ export function Backups({ onRestored }: Props) {
       </div>
 
       <section className="panel table-panel">
-        <div className="panel-heading"><div><p className="eyebrow">Local files</p><h2>Saved backups</h2></div></div>
+        <div className="panel-heading"><div><p className="eyebrow">Saved</p><h2>Saved backups</h2></div></div>
         {backups.length ? (
           <div className="table-wrap">
             <table>

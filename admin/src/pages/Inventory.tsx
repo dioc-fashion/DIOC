@@ -72,7 +72,7 @@ export function Inventory({ refreshKey }: Props) {
         <div>
           <p className="eyebrow">Stock control</p>
           <h1>Inventory</h1>
-          <p>Adjust quantities and keep a local record of every stock movement.</p>
+          <p>Adjust quantities and keep a record of every stock movement.</p>
         </div>
         <button className="secondary" type="button" onClick={() => void load()}><RefreshCw size={15} /> Refresh</button>
       </header>

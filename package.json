@@ -12,6 +12,8 @@
     "admin:build": "npm --prefix admin run build",
     "admin:start": "npm --prefix admin run start",
     "admin:test": "npm --prefix admin test",
+    "admin:deploy": "npm --prefix admin run build && wrangler deploy --config admin/wrangler.jsonc",
+    "admin:db:init": "wrangler d1 execute dioc-admin-db --remote --file=admin/cloudflare/schema.sql --config admin/wrangler.jsonc",
     "cf:build": "node scripts/run-cloudflare-task.mjs cf:build:inner",
     "cf:build:inner": "opennextjs-cloudflare build",
     "cf:preview": "node scripts/run-cloudflare-task.mjs cf:preview:inner",

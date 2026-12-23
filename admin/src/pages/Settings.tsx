@@ -3,7 +3,7 @@ import { Save } from 'lucide-react';
 import { api } from '../api';
 import type { Settings } from '../types';
 
-export function SettingsPage() {
+export function SettingsPage({ cloud }: { cloud: boolean }) {
   const [form, setForm] = useState<Settings | null>(null);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
@@ -45,7 +45,7 @@ export function SettingsPage() {
         <div>
           <p className="eyebrow">Workspace</p>
           <h1>Settings</h1>
-          <p>Store details, security preferences and the website repository used for publishing.</p>
+          <p>{cloud ? 'Store details, security preferences and live storefront publishing.' : 'Store details, security preferences and the website repository used for publishing.'}</p>
         </div>
       </header>
 
@@ -80,18 +80,22 @@ export function SettingsPage() {
         <section className="panel form-panel">
           <div className="panel-heading"><div><p className="eyebrow">Storefront</p><h2>Website publishing</h2></div></div>
           <div className="field-grid">
-            <label className="field span-2">Website repository path
-              <input value={form.websiteRepository} onChange={(event) => update('websiteRepository', event.target.value)} placeholder="C:\path\to\dioc-website-checkout" />
-            </label>
+            {!cloud && (
+              <label className="field span-2">Website repository path
+                <input value={form.websiteRepository} onChange={(event) => update('websiteRepository', event.target.value)} placeholder="C:\path\to\dioc-website-checkout" />
+              </label>
+            )}
             <label className="field span-2">Public storefront URL
               <input value={form.storefrontUrl} onChange={(event) => update('storefrontUrl', event.target.value)} placeholder="https://dioc-storefront.dominicnjoroge079.workers.dev" />
             </label>
             <label className="field check-field span-2">
               <input type="checkbox" checked={form.autoPublish} onChange={(event) => update('autoPublish', event.target.checked)} />
-              Automatically publish and deploy after product, stock or archive changes (takes a few minutes per change)
+              {cloud ? 'Automatically publish to the live storefront after product, stock or archive changes' : 'Automatically publish and deploy after product, stock or archive changes (takes a few minutes per change)'}
             </label>
           </div>
-          <p className="field-hint">The checkout must have a clean working tree, an <code>origin</code> remote and <code>admin/publish-local-catalog.mjs</code>. Publishing pushes the snapshot to Git and runs <code>npm run cf:deploy</code> there, deploying the live storefront to Cloudflare Workers. Git and Wrangler credentials stay in your system configuration — this app never stores Cloudflare or GitHub tokens.</p>
+          <p className="field-hint">{cloud
+            ? 'Publishing writes the catalogue snapshot and images directly to Cloudflare KV for the live storefront; changes usually appear within a minute. This admin never stores Cloudflare or GitHub tokens.'
+            : <>The checkout must have a clean working tree, an <code>origin</code> remote and <code>admin/publish-local-catalog.mjs</code>. Publishing pushes the snapshot to Git and runs <code>npm run cf:deploy</code> there, deploying the live storefront to Cloudflare Workers. Git and Wrangler credentials stay in your system configuration — this app never stores Cloudflare or GitHub tokens.</>}</p>
         </section>
 
         <div><button className="primary" type="submit" disabled={saving}><Save size={16} /> {saving ? 'Saving…' : 'Save settings'}</button></div>

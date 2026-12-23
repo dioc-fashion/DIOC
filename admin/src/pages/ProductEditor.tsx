@@ -125,7 +125,7 @@ export function ProductEditor({ product, onCancel, onSaved }: Props) {
       });
       const message = result.publish?.attempted
         ? `"${result.product.name}" saved. ${result.publish.message}`
-        : `"${result.product.name}" saved locally.`;
+        : `"${result.product.name}" saved.`;
       onSaved(message);
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : String(reason));
@@ -140,7 +140,7 @@ export function ProductEditor({ product, onCancel, onSaved }: Props) {
         <div>
           <p className="eyebrow">Catalogue</p>
           <h1>{title}</h1>
-          <p>Details are stored on this device until you publish a catalogue snapshot.</p>
+          <p>Published products appear on the storefront after you publish the catalogue.</p>
         </div>
         <button className="secondary" type="button" onClick={onCancel}><X size={15} /> Cancel</button>
       </header>
@@ -243,7 +243,7 @@ export function ProductEditor({ product, onCancel, onSaved }: Props) {
                 <option value="archived">Archived — hidden</option>
               </select>
             </label>
-            <p className="field-hint">Published items are included in the next snapshot. Draft and archived items stay local.</p>
+            <p className="field-hint">Published items are included in the next catalogue publication. Draft and archived items stay private.</p>
             <button className="primary full" type="submit" disabled={!canSave}><Save size={16} /> {saving ? 'Saving…' : product ? 'Save changes' : 'Create product'}</button>
             <button className="secondary full" type="button" onClick={onCancel}>Cancel</button>
           </section>

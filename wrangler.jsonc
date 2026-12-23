@@ -17,5 +17,11 @@
   "images": {
     "binding": "IMAGES"
   },
+  "kv_namespaces": [
+    {
+      "binding": "CATALOG_KV",
+      "id": "0e638fa763934857955bf78691f4c0e7"
+    }
+  ],
   "vars": {}
 }
