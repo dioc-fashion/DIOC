@@ -95,7 +95,7 @@ function createCloudDefaultStore(env) {
       lockTimeoutMinutes: 15,
       websiteRepository: '',
       storefrontUrl: defaultStorefrontUrl(env),
-      autoPublish: false,
+      autoPublish: true,
     },
     products: [],
     inventoryLog: [],
