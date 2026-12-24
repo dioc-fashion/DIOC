@@ -9,6 +9,7 @@ export const viewport = {
   width: 'device-width',
   initialScale: 1,
   viewportFit: 'cover',
+  themeColor: '#171715',
 };
 
 export const metadata: Metadata = {
@@ -16,7 +17,7 @@ export const metadata: Metadata = {
   description: siteConfig.description,
   metadataBase: new URL(siteUrl),
   applicationName: siteConfig.name,
-  keywords: ['DIOC', 'Kenyan fashion', 'women’s fashion', 'men’s fashion', 'kidswear', 'Nairobi boutique', 'online fashion Kenya'],
+  keywords: ['DIOC', 'Kenyan fashion', "women's fashion", "men's fashion", 'kidswear', 'Nairobi boutique', 'online fashion Kenya'],
   icons: {
     icon: [
       { url: '/favicon.svg', type: 'image/svg+xml' },
@@ -27,6 +28,12 @@ export const metadata: Metadata = {
     shortcut: '/favicon.ico',
   },
   manifest: '/site.webmanifest',
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: 'default',
+    title: siteConfig.name,
+  },
+  formatDetection: { telephone: true },
   openGraph: {
     type: 'website',
     locale: 'en_KE',
@@ -34,7 +41,7 @@ export const metadata: Metadata = {
     title: `${siteConfig.name} | Timeless Style. Modern Elegance.`,
     description: siteConfig.description,
     url: siteUrl,
-    images: [{ url: '/og-dioc.png', alt: `${siteConfig.name} — ${siteConfig.slogan}` }],
+    images: [{ url: '/og-dioc.png', alt: `${siteConfig.name} ? ${siteConfig.slogan}` }],
   },
   twitter: {
     card: 'summary_large_image',
