@@ -1,0 +1,26 @@
+{
+  "manifest_version": 3,
+  "name": "DIOC Studio",
+  "short_name": "DIOC Studio",
+  "version": "1.0.0",
+  "description": "Open DIOC Studio (online admin or local admin) in a dedicated app-like window.",
+  "icons": {
+    "16": "icons/icon-16.png",
+    "32": "icons/icon-32.png",
+    "48": "icons/icon-48.png",
+    "128": "icons/icon-128.png"
+  },
+  "action": {
+    "default_title": "Open DIOC Studio",
+    "default_popup": "popup.html",
+    "default_icon": {
+      "16": "icons/icon-16.png",
+      "32": "icons/icon-32.png",
+      "48": "icons/icon-48.png",
+      "128": "icons/icon-128.png"
+    }
+  },
+  "background": {
+    "service_worker": "background.js"
+  }
+}

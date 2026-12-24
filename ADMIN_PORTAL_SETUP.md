@@ -7,6 +7,8 @@ DIOC Studio lives in `admin/` and manages products, stock, backups and catalogue
 
 Both connect to the same public storefront, `https://dioc-storefront.dominicnjoroge079.workers.dev`. The admin is not mounted on the storefront: `/admin`, `/local-admin` and `/api/admin/*` remain absent from the public website.
 
+A Chrome/Edge extension is also included in `admin/chrome-extension` for laptop access: open `chrome://extensions`, enable **Developer mode**, choose **Load unpacked** and select that folder. It opens the online or local studio in a dedicated app-like window using the real admin origin (see `admin/chrome-extension/README.md`).
+
 ## Online admin
 
 Open `https://dioc-studio-admin.dominicnjoroge079.workers.dev`.
