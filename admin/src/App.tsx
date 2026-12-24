@@ -1,13 +1,11 @@
 import { FormEvent, useEffect, useState } from 'react';
 import {
-  ArchiveRestore,
   BarChart3,
   Boxes,
   ChevronRight,
   DatabaseBackup,
   History,
   LayoutDashboard,
-  LockKeyhole,
   LogOut,
   Package,
   Plus,
@@ -96,12 +94,13 @@ export default function App() {
   if (authState === 'loading') {
     return (
       <main className="boot-screen">
+        <img src="/dioc-logo.svg" alt="DIOC" className="boot-logo" />
         {bootError ? (
           <>
             <p className="error-copy" role="alert">Could not open the workspace: {bootError}</p>
             <button className="primary" type="button" onClick={() => void checkStatus()}>Retry</button>
           </>
-        ) : <p>Opening DIOC Studio…</p>}
+        ) : <p>Opening DIOC Studio?</p>}
       </main>
     );
   }
@@ -118,7 +117,7 @@ export default function App() {
     <div className="studio-shell">
       <aside className="studio-sidebar">
         <div className="studio-brand">
-          <span className="brand-word">DIOC</span>
+          <img src="/dioc-logo.svg" alt="DIOC" className="brand-logo" />
           <span className="brand-sub">STUDIO</span>
         </div>
         <p className="sidebar-caption">{cloud ? 'Cloud workspace' : 'Local workspace'}</p>
@@ -226,7 +225,7 @@ function Setup({ onComplete }: { onComplete: () => void }) {
     return (
       <main className="auth-screen">
         <section className="auth-card">
-          <div className="auth-mark"><LockKeyhole size={20} /></div>
+          <div className="auth-brand"><img src="/dioc-logo.svg" alt="DIOC" /><span>STUDIO</span></div>
           <p className="eyebrow">One-time recovery key</p>
           <h1>Keep this key somewhere safe.</h1>
           <p>This key is shown once and is required to recover your administrator password.</p>
@@ -241,7 +240,7 @@ function Setup({ onComplete }: { onComplete: () => void }) {
   return (
     <main className="auth-screen">
       <section className="auth-card">
-        <div className="auth-mark"><LockKeyhole size={20} /></div>
+        <div className="auth-brand"><img src="/dioc-logo.svg" alt="DIOC" /><span>STUDIO</span></div>
         <p className="eyebrow">Private workspace setup</p>
         <h1>Create your administrator account.</h1>
         <p>Your catalogue and account are stored securely in your admin workspace. Choose a password only you know.</p>
@@ -314,7 +313,7 @@ function Login({ notice, onSuccess }: { notice?: string; onSuccess: (username: s
     return (
       <main className="auth-screen">
         <section className="auth-card">
-          <div className="auth-mark"><ArchiveRestore size={20} /></div>
+          <div className="auth-brand"><img src="/dioc-logo.svg" alt="DIOC" /><span>STUDIO</span></div>
           <p className="eyebrow">Recovery complete</p>
           <h1>Your replacement key.</h1>
           <p>The previous key has been invalidated. Store this new key securely.</p>
@@ -328,8 +327,8 @@ function Login({ notice, onSuccess }: { notice?: string; onSuccess: (username: s
   return (
     <main className="auth-screen">
       <section className="auth-card">
-        <div className="auth-mark"><LockKeyhole size={20} /></div>
-        <p className="eyebrow">DIOC Studio · Private access</p>
+        <div className="auth-brand"><img src="/dioc-logo.svg" alt="DIOC" /><span>STUDIO</span></div>
+        <p className="eyebrow">DIOC Studio ? Private access</p>
         <h1>{recovering ? 'Recover your account.' : 'Welcome back.'}</h1>
         <p>Products, stock and backups are protected by your administrator sign-in.</p>
         {notice && <p className="notice success" role="status">{notice}</p>}
